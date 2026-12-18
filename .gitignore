@@ -1,21 +1,44 @@
-# tmp files
-*.dSYM
+# Editor and OS temporary files
+*~
+*.bak
+*.swp
+*.swo
+*.tmp
+.DS_Store
+
+# Build intermediates and logs
+*.dSYM/
 *.o
+*.obj
+*.lo
 *.log
+*.[Aa][Pp][Ss]
+*.[Pp][Ll][Gg]
+.deps/
+.libs/
+autom4te.cache/
+/config.cache
+/config.status
+/Makefile
+/fpg/Makefile
+/fxc/Makefile
+/fxc/src/Makefile
+/fxi/Makefile
+/fxi/src/Makefile
+/map/Makefile
+/debian/i18n/*.mo
+/debian/i18n/*.pot
+/debian/i18n/build-stamp
+/erro.txt
+/erro.rxt
+
+# Downloaded dependencies and generated distributions
 /deps/SDL_mixer-*/
 /deps/local/
 /deps/*.tar.gz
 /dist/
 /doc/.doxygen-extra
 /doc/html/
-**/.deps
-autom4te.cache/
-/Makefile
-/config.status
-/configure.bak
-/erro.txt
-/erro.rxt
-.DS_Store
 
 # executable
 /map/map
