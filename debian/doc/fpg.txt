@@ -112,13 +112,13 @@ Como acabamos de decir:
 |                 |                |Información adicional acerca de este mapa|
 |                 |                |en concreto.                             |
 |                 |                |Actualmente, en este dato se almacena    |
-|                 |                |información acerca del numero de puntos  |
+|                 |                |información acerca del número de puntos  |
 |                 |                |de control y de la animación. Para saber |
 |                 |                |estos dos valores solo deberemos someter |
 |                 |                |dicho dato a un AND. Las constantes son: |
 |                 |                |    * F_NCPOINTS = 0x0FFF                |
 |FLAGS            |4 bytes         |    * F_ANIMATION = 0x1000               |
-|                 |                |Por ejemplo, para hayar el numero de     |
+|                 |                |Por ejemplo, para hallar el número de     |
 |                 |                |puntos de control basta con hacer:       |
 |                 |                |n_cpoints = flags AND F_NCPOINTS         |
 |                 |                |NOTA : La animación en el formato MAP    |

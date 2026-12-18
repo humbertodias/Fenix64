@@ -138,7 +138,7 @@ int dcb_load (const char * filename)
 	if (memcmp (dcb.Header, "dcb\xD\x0A\x1F\x00\x00", 8) != 0 ||
 	    (dcb.Version & 0xFF00) != (DCB_VERSION & 0xFF00))
 	{
-		gr_error ("%s: no es un DCB version %d o compatible",
+		gr_error ("%s: no es un DCB versión %d o compatible",
 				filename, DCB_VERSION >> 8) ;
 		return 0 ;
 	}

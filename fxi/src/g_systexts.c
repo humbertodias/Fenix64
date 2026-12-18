@@ -874,7 +874,8 @@ static char sysfont[][8][16] = {
 }
 };
 
-static Uint8 * letters = " ABCDEFGHIJKLMÑNOPQRSTUVWXYZ0123456789.:=%abcdefghijklmñnopqrstuvwxyz[](){}-><_,\\/+*!¡?¿\"'\x01\x02\x03" ;
+/* Each byte corresponds to one glyph in sysfont. */
+static Uint8 * letters = " ABCDEFGHIJKLM\xD1NOPQRSTUVWXYZ0123456789.:=%abcdefghijklm\xF1nopqrstuvwxyz[](){}-><_,\\/+*!\xA1?\xBF\"'\x01\x02\x03" ;
 
 static int fg, bg ;
 

@@ -311,7 +311,7 @@ int gr_load_fpg (const char * libname)
 
 	if (!fp) 
 	{
-		gr_error ("Libreria %s no encontrada\n", libname) ;
+		gr_error ("Librería %s no encontrada\n", libname) ;
 		return -1 ;
 	}
 	libid = gr_read_lib (fp) ;

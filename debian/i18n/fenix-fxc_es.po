@@ -11,6 +11,7 @@ msgstr ""
 "PO-Revision-Date: 2007-06-17 20:54+0200\n"
 "Last-Translator: Miriam Ruiz <little_miry@yahoo.es>\n"
 "Language-Team: Español <es@li.org>\n"
+"Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -190,7 +191,7 @@ msgstr ""
 #: fpg/fpg.c:1132 fpg/fpg.c:1155
 #, c-format
 msgid "Specify the name of the colour palette after %s"
-msgstr "Especifique el nombre de la nombre de paleta tras -o"
+msgstr "Especifique el nombre de la paleta de colores después de %s"
 
 #: fpg/fpg.c:1172 map/map.c:1093
 #, c-format

@@ -64,7 +64,7 @@ se trata de un array o colección de 16 elementos de estructuras de tipo gamma.
 Cada una de estas estructuras sigue el siguiente patrón:
  ____________________________________________________________________________
 |Nombre____________|Tamaño_______|Descripción________________________________|
-|                  |             |Este dato indica el numero de colores que  |
+|                  |             |Este dato indica el número de colores que  |
 |Número de colores |1 byte       |componen esta gamma. Pueden ser 8, 16 o 32 |
 |                  |             |colores por gamma. Estos son los únicos    |
 |__________________|_____________|valores_soportados.________________________|

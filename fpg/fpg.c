@@ -1069,7 +1069,7 @@ void help ()
 	printf ("FPG Utility - Copyright (C) 1999 José Luis Cebrián Pagüe\n"
 		"This utility comes with ABSOLUTELY NO WARRANTY; fpg -h for details\n\n") ;
 
-	printf ("Uso: fpg [opcion] fichero [gráfico ...]\n"
+	printf ("Uso: fpg [opción] fichero [gráfico ...]\n"
 		"\n"
 		"    -l      Describe el FPG (opción por defecto): -v más extenso\n"
 		"    -n      Crea un nuevo FPG, opcionalmente añadiendo MAPs\n"

@@ -24,7 +24,7 @@ fenix-fxc.pot:
 		xgettext \
 			-k_ \
 			-o debian/i18n/$@ \
-			--from-code=iso-8859-1 \
+			--from-code=UTF-8 \
 			`grep -r libintl.h fxc fpg map | awk -F: '{print $$1}' | grep -E .*[cChH]$$ | sort --unique`
 
 fenix-fxi.pot:
@@ -32,7 +32,7 @@ fenix-fxi.pot:
 		xgettext \
 			-k_ \
 			-o debian/i18n/$@ \
-			--from-code=iso-8859-1 \
+			--from-code=UTF-8 \
 			`grep -r libintl.h fxi | awk -F: '{print $$1}' | grep -E .*[cChH]$$ | sort --unique`
 
 build: build-stamp

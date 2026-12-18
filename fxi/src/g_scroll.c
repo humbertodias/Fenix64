@@ -156,7 +156,7 @@ void gr_scroll_start (int n, int fileid, int graphid, int backid, int region, in
 		if (!graphid || !scrolls[n].graph) 
 			gr_error ("El fondo de scroll %d:%d no existe\n", fileid, graphid) ;
 		if ( backid && !scrolls[n].back ) 
-			gr_error ("Grafico %d:%d no existe\n", fileid, backid) ;
+			gr_error ("Gráfico %d:%d no existe\n", fileid, backid) ;
 	}
 }
 

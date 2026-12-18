@@ -2434,7 +2434,7 @@ void gr_init(int width, int height)
 	}
 
 	if (!mode_ok)
-		gr_error("Modo grafico %dx%d no disponible: %s\n", width, height, SDL_GetError()) ;
+		gr_error("Modo gráfico %dx%d no disponible: %s\n", width, height, SDL_GetError()) ;
 
 #if SDL_MAJOR_VERSION < 2
 	if (enable_16bits && screen->format->BytesPerPixel != 2)
