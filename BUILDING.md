@@ -37,11 +37,17 @@ bash scripts/macos-build.sh shared
 | `static` (default) | `dist/macos-static/` |
 | `shared` | `dist/macos-shared/` |
 
-Needs Homebrew (`sdl12-compat`, `sdl2`, `sdl3`, `libpng`, `giflib`, `pkg-config`, `libogg`, `libvorbis`). Current Homebrew `sdl12-compat` dlopens SDL2, and `sdl2` is often `sdl2-compat` which dlopens SDL3 — those dylibs are not in `otool -L`, so the bundler follows `LC_RPATH` to copy them. The script builds SDL_mixer 1.2.12 into `deps/local` with Ogg linked in (`SKIP_BREW=1` / `SKIP_MIXER=1` skip those steps). Static uses `LDFLAGS=-Wl,-search_paths_first`. After linking, `scripts/macos-bundle-dylibs.sh` copies SDL (and other Homebrew dylibs) next to the binaries with `@executable_path`, so the zip runs without Homebrew. GitHub Actions calls the same wrapper.
+The script installs SDL2, SDL2_mixer, libpng, giflib and pkg-config through Homebrew. Set `SKIP_BREW=1` to use dependencies already installed. The `static` mode links with `-search_paths_first`. Both modes bundle the remaining dylibs alongside the binaries, including SDL3 when the installed SDL2 is provided by sdl2-compat.
 
 ## Native autoconf
 
-A C compiler, Autotools-generated `configure`, and SDL 1.2 / SDL_mixer / libpng / zlib / gif:
+Install the macOS dependencies with Homebrew:
+
+```shell
+brew install sdl2 sdl2_mixer libpng giflib pkg-config
+```
+
+If this checkout was built with SDL 1.2, run `make clean` first. Then configure and build:
 
 ```shell
 ./configure --enable-fpg --enable-map
@@ -54,6 +60,8 @@ make
 | fxi | `fxi/src/fxi` |
 | map | `map/map` |
 | fpg | `fpg/fpg` |
+
+macOS defaults to SDL2. The Linux and Windows Docker builds use SDL 1.2. To select SDL2 on a different platform, pass `--with-sdl=2` and install SDL2 (2.0.18 or newer) and SDL2_mixer development files. SDL2 builds report CD audio as unavailable.
 
 Windows cross-compile (MinGW-w64) needs `MINGW_PREFIX`, `SDL_CONFIG`, and `--host=x86_64-w64-mingw32`. Prefer `scripts/docker-build.sh windows`.
 

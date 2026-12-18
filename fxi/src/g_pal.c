@@ -133,6 +133,16 @@ int default_palette[] =
 } ;
 
 
+static void set_screen_palette(SDL_Color * colors)
+{
+	if (!screen) return ;
+#if SDL_MAJOR_VERSION >= 2
+	SDL_SetPaletteColors(screen->format->palette, colors, 0, 256) ;
+#else
+	SDL_SetColors(screen, colors, 0, 256) ;
+#endif
+}
+
 static void activate_vpalette()
 {
 	int n ;
@@ -149,6 +159,9 @@ static void activate_vpalette()
 
 	for (n = 0 ; n < 256 ; n++)
 	{
+#if SDL_MAJOR_VERSION >= 2
+		vpalette[n].a = SDL_ALPHA_OPAQUE ;
+#endif
 		if (fade_pos.r <= 100)
 			vpalette[n].r = palette[n].r * fade_pos.r / 100;
 		else
@@ -172,7 +185,7 @@ static void activate_vpalette()
 				vpalette[n].r, vpalette[n].g, vpalette[n].b) ;
 	}
 	else
-		SDL_SetColors (screen, vpalette, 0, 256) ;
+		set_screen_palette(vpalette) ;
 }
 
 void gr_roll_palette (int color0, int num, int inc)
@@ -642,7 +655,7 @@ void gr_refresh_palette()
 				colorequiv[n] = SDL_MapRGB (screen->format,
 					palette[n].r, palette[n].g, palette[n].b) ;
 		else
-			SDL_SetColors (screen, palette, 0, 256) ;
+			set_screen_palette(palette) ;
 	}
 }
 

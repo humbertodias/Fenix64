@@ -74,6 +74,9 @@ extern int    font_count ;
 /* Inicialización y control de tiempo */
 /* ---------------------------------- */
 
+#if SDL_MAJOR_VERSION >= 2
+extern void gr_video_quit(void) ;
+#endif
 extern void gr_init           (int w, int h) ;
 extern void gr_set_fps        (int fps, int max_jump) ;
 extern void gr_wait_frame     () ;

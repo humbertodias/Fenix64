@@ -17,11 +17,7 @@
  */
 
 /* SDL_BYTEORDER */
-#ifdef TARGET_MAC
-#include <SDL/SDL.h>
-#else
 #include <SDL.h>
-#endif
 
 #include <stdio.h>
 #include <string.h>

@@ -394,7 +394,7 @@ SOURCE=..\SDL\include\SDL_main.h
 # End Source File
 # Begin Source File
 
-SOURCE=..\include\SDL_mixer.h
+SOURCE=..\include\SDL_mixer_1_2.h
 # End Source File
 # Begin Source File
 

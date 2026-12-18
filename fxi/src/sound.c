@@ -42,7 +42,9 @@
 
 int sound_active=0;     //variable para comprobar si el sonido está activado.
 
+#if SDL_MAJOR_VERSION < 2
 static SDL_CD* cdrom ;
+#endif
 
 #define SOUND_MAX_HANDLES 256
 static Mix_Music * vm_songs[SOUND_MAX_HANDLES] ;
@@ -189,7 +191,9 @@ void sound_close()
 		sound_init();
     if (sound_active==0) return;
 	
+#if SDL_MAJOR_VERSION < 2
 	SDL_CDClose(cdrom);
+#endif
 	
 	//falta por comprobar que todo esté descargado
 
@@ -917,6 +921,14 @@ int reverse_stereo(int canal, int flip)
 /* ------------ */
 
 
+#if SDL_MAJOR_VERSION >= 2
+/* Preserve the Fenix CD built-ins for games when no CD backend is available. */
+void ini_musiccd(void) {}
+void cd_play(int track, int continuous) {}
+void cd_stop(void) {}
+int cd_playing(void) { return 0; }
+#else
+
 void ini_musiccd()
 {
 	if (audio_initialized == 0)
@@ -961,3 +973,5 @@ int cd_playing ()
 	}
 }
 
+
+#endif

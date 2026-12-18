@@ -118,6 +118,52 @@ AC_CHECK_LIB(png, png_read_info,[AC_CHECK_HEADER(png.h,LIBS="$LIBS",)], AC_MSG_E
 
 AC_CHECK_LIB(z, gzsetparams, [AC_CHECK_HEADER(zlib.h,LIBS="$LIBS",)], [AC_MSG_ERROR(zlib library not found)])
 
+AC_ARG_WITH([sdl],
+    [AS_HELP_STRING([--with-sdl=VERSION], [SDL major version (2 on macOS, 1 elsewhere)])],
+    [sdl_major=$withval], [
+        case "$target_os" in
+            darwin*) sdl_major=2 ;;
+            *) sdl_major=1 ;;
+        esac
+    ])
+
+case "$sdl_major" in
+    1|2) ;;
+    *) AC_MSG_ERROR([--with-sdl must be 1 or 2]) ;;
+esac
+
+if test "$sdl_major" = 2; then
+    if test "$fxc" = yes || test "$fxi" = yes; then
+        PKG_CHECK_MODULES([SDL2], [sdl2 >= 2.0.18])
+        SDL_CFLAGS="$SDL2_CFLAGS"
+        SDL_LIBS="$SDL2_LIBS"
+    fi
+
+    if test "$fxi" = yes; then
+        dnl Some Homebrew installations lack metadata for private mixer deps.
+        PKG_CHECK_EXISTS([SDL2_mixer],
+            [PKG_CHECK_MODULES([SDL_MIXER], [SDL2_mixer])],
+            [SDL_MIXER_LIBS="${SDL_MIXER_LIBS:--lSDL2_mixer}"])
+
+        save_CPPFLAGS="$CPPFLAGS"
+        save_LIBS="$LIBS"
+        CPPFLAGS="$SDL_CFLAGS $SDL_MIXER_CFLAGS $CPPFLAGS"
+        LIBS="$SDL_MIXER_LIBS $SDL_LIBS $LIBS"
+        AC_MSG_CHECKING([whether SDL2_mixer can be used])
+        AC_LINK_IFELSE([AC_LANG_PROGRAM([[
+#include <SDL_mixer.h>
+#if SDL_MIXER_MAJOR_VERSION != 2
+#error SDL2_mixer required
+#endif
+        ]], [[return Mix_OpenAudio(22050, MIX_DEFAULT_FORMAT, 2, 1024);]])],
+            [AC_MSG_RESULT([yes])], [
+                AC_MSG_RESULT([no])
+                AC_MSG_ERROR([SDL2_mixer development files not found or unusable])
+            ])
+        CPPFLAGS="$save_CPPFLAGS"
+        LIBS="$save_LIBS"
+    fi
+else
 dnl fxc o fxi (las SDL)
 if test "$fxc" = yes || test "$fxi" = yes; then
 
@@ -136,24 +182,10 @@ if test "$fxc" = yes || test "$fxi" = yes; then
 fi
 
 if test "$fxi" = yes; then
-    FENIX_DEPS="`cd \"$srcdir\" && pwd`/deps/local"
-    # macos-build.sh installs Mach-O libSDL_mixer here. Linux docker mounts
-    # the same tree: -Ldeps/local makes ld pick that .a, skip the objects,
-    # and leave Mix_* undefined. Only search it on Darwin.
-    if test -d "$FENIX_DEPS/lib"; then
-        case "$target_os" in
-            darwin*)
-                SDL_MIXER_CFLAGS="-I$FENIX_DEPS/include -I$FENIX_DEPS/include/SDL"
-                LIBS="-L$FENIX_DEPS/lib $LIBS"
-                COMMON_LIBS="$COMMON_LIBS -Wl,-rpath,$FENIX_DEPS/lib"
-                ;;
-        esac
-    fi
     AC_MSG_CHECKING([for SDL_mixer.h])
     sdl_mixer_h=""
     for d in \
         $MINGW_PREFIX/include/SDL \
-        $FENIX_DEPS/include/SDL \
         /opt/fenix-static/include/SDL \
         /usr/include/SDL \
         /usr/local/include/SDL \
@@ -190,6 +222,8 @@ if test "$fxi" = yes; then
             AC_CHECK_LIB(X11, [XQueryTree,XMoveWindow],,)
             ;;
     esac
+fi
+
 fi
 
 dnl para map e fpg

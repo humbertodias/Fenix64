@@ -625,8 +625,6 @@ ac_subst_vars='am__EXEEXT_FALSE
 am__EXEEXT_TRUE
 LTLIBOBJS
 LIBOBJS
-SDL_MIXER_CFLAGS
-SDL_MIXER_LIBS
 GIF_LIB
 COMMON_CFLAGS
 COMMON_LIBS
@@ -637,6 +635,10 @@ DO_FXC
 SDL_CONFIG
 SDL_LIBS
 SDL_CFLAGS
+SDL_MIXER_LIBS
+SDL_MIXER_CFLAGS
+SDL2_LIBS
+SDL2_CFLAGS
 PKG_CONFIG_LIBDIR
 PKG_CONFIG_PATH
 PKG_CONFIG
@@ -766,6 +768,7 @@ enable_map
 enable_fpg
 enable_silent_rules
 enable_dependency_tracking
+with_sdl
 with_sdl_prefix
 with_sdl_exec_prefix
 enable_sdltest
@@ -781,6 +784,10 @@ CPPFLAGS
 PKG_CONFIG
 PKG_CONFIG_PATH
 PKG_CONFIG_LIBDIR
+SDL2_CFLAGS
+SDL2_LIBS
+SDL_MIXER_CFLAGS
+SDL_MIXER_LIBS
 SDL_CFLAGS
 SDL_LIBS'
 
@@ -1431,6 +1438,7 @@ Optional Features:
 Optional Packages:
   --with-PACKAGE[=ARG]    use PACKAGE [ARG=yes]
   --without-PACKAGE       do not use PACKAGE (same as --with-PACKAGE=no)
+  --with-sdl=VERSION      SDL major version (2 on macOS, 1 elsewhere)
   --with-sdl-prefix=PFX   Prefix where SDL is installed (optional)
   --with-sdl-exec-prefix=PFX Exec prefix where SDL is installed (optional)
 
@@ -1447,6 +1455,12 @@ Some influential environment variables:
               directories to add to pkg-config's search path
   PKG_CONFIG_LIBDIR
               path overriding pkg-config's built-in search path
+  SDL2_CFLAGS C compiler flags for SDL2, overriding pkg-config
+  SDL2_LIBS   linker flags for SDL2, overriding pkg-config
+  SDL_MIXER_CFLAGS
+              C compiler flags for SDL_MIXER, overriding pkg-config
+  SDL_MIXER_LIBS
+              linker flags for SDL_MIXER, overriding pkg-config
   SDL_CFLAGS  C compiler flags for SDL, overriding pkg-config
   SDL_LIBS    linker flags for SDL, overriding pkg-config
 
@@ -5312,7 +5326,7 @@ fi
 printf '%s\n' "$ac_cv_lib_m_fabs" >&6; }
 if test "x$ac_cv_lib_m_fabs" = xyes
 then :
-  LIBS="$LIBS"
+  LIBS="-lm $LIBS"
 else case e in #(
   e) { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: math library not found" >&5
 printf '%s\n' "math library not found" >&6; } ;;
@@ -5478,9 +5492,29 @@ esac
 fi
 
 
-if test "$fxc" = yes || test "$fxi" = yes; then
 
-		SDL_VERSION=1.2.0
+# Check whether --with-sdl was given.
+if test ${with_sdl+y}
+then :
+  withval=$with_sdl; sdl_major=$withval
+else case e in #(
+  e)
+        case "$target_os" in
+            darwin*) sdl_major=2 ;;
+            *) sdl_major=1 ;;
+        esac
+     ;;
+esac
+fi
+
+
+case "$sdl_major" in
+    1|2) ;;
+    *) as_fn_error $? "--with-sdl must be 1 or 2" "$LINENO" 5 ;;
+esac
+
+if test "$sdl_major" = 2; then
+    if test "$fxc" = yes || test "$fxi" = yes; then
 
 
 
@@ -5613,6 +5647,246 @@ printf '%s\n' "no" >&6; }
 		PKG_CONFIG=""
 	fi
 fi
+
+pkg_failed=no
+{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking for sdl2 >= 2.0.18" >&5
+printf %s "checking for sdl2 >= 2.0.18... " >&6; }
+
+if test -n "$SDL2_CFLAGS"; then
+    pkg_cv_SDL2_CFLAGS="$SDL2_CFLAGS"
+ elif test -n "$PKG_CONFIG"; then
+    if test -n "$PKG_CONFIG" && \
+    { { printf '%s\n' "$as_me:${as_lineno-$LINENO}: \$PKG_CONFIG --exists --print-errors \"sdl2 >= 2.0.18\""; } >&5
+  ($PKG_CONFIG --exists --print-errors "sdl2 >= 2.0.18") 2>&5
+  ac_status=$?
+  printf '%s\n' "$as_me:${as_lineno-$LINENO}: \$? = $ac_status" >&5
+  test $ac_status = 0; }; then
+  pkg_cv_SDL2_CFLAGS=`$PKG_CONFIG --cflags "sdl2 >= 2.0.18" 2>/dev/null`
+		      test "x$?" != "x0" && pkg_failed=yes
+else
+  pkg_failed=yes
+fi
+ else
+    pkg_failed=untried
+fi
+if test -n "$SDL2_LIBS"; then
+    pkg_cv_SDL2_LIBS="$SDL2_LIBS"
+ elif test -n "$PKG_CONFIG"; then
+    if test -n "$PKG_CONFIG" && \
+    { { printf '%s\n' "$as_me:${as_lineno-$LINENO}: \$PKG_CONFIG --exists --print-errors \"sdl2 >= 2.0.18\""; } >&5
+  ($PKG_CONFIG --exists --print-errors "sdl2 >= 2.0.18") 2>&5
+  ac_status=$?
+  printf '%s\n' "$as_me:${as_lineno-$LINENO}: \$? = $ac_status" >&5
+  test $ac_status = 0; }; then
+  pkg_cv_SDL2_LIBS=`$PKG_CONFIG --libs "sdl2 >= 2.0.18" 2>/dev/null`
+		      test "x$?" != "x0" && pkg_failed=yes
+else
+  pkg_failed=yes
+fi
+ else
+    pkg_failed=untried
+fi
+
+
+
+if test $pkg_failed = yes; then
+        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: no" >&5
+printf '%s\n' "no" >&6; }
+
+if $PKG_CONFIG --atleast-pkgconfig-version 0.20; then
+        _pkg_short_errors_supported=yes
+else
+        _pkg_short_errors_supported=no
+fi
+        if test $_pkg_short_errors_supported = yes; then
+                SDL2_PKG_ERRORS=`$PKG_CONFIG --short-errors --print-errors --cflags --libs "sdl2 >= 2.0.18" 2>&1`
+        else
+                SDL2_PKG_ERRORS=`$PKG_CONFIG --print-errors --cflags --libs "sdl2 >= 2.0.18" 2>&1`
+        fi
+        # Put the nasty error message in config.log where it belongs
+        echo "$SDL2_PKG_ERRORS" >&5
+
+        as_fn_error $? "Package requirements (sdl2 >= 2.0.18) were not met:
+
+$SDL2_PKG_ERRORS
+
+Consider adjusting the PKG_CONFIG_PATH environment variable if you
+installed software in a non-standard prefix.
+
+Alternatively, you may set the environment variables SDL2_CFLAGS
+and SDL2_LIBS to avoid the need to call pkg-config.
+See the pkg-config man page for more details." "$LINENO" 5
+elif test $pkg_failed = untried; then
+        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: no" >&5
+printf '%s\n' "no" >&6; }
+        { { printf '%s\n' "$as_me:${as_lineno-$LINENO}: error: in '$ac_pwd':" >&5
+printf '%s\n' "$as_me: error: in '$ac_pwd':" >&2;}
+as_fn_error $? "A pkg-config implementation could not be found or is too old.  Make sure it
+is in your PATH or set the PKG_CONFIG environment variable to the full
+path to pkg-config.
+
+Alternatively, you may set the environment variables SDL2_CFLAGS
+and SDL2_LIBS to avoid the need to call pkg-config.
+See the pkg-config man page for more details.
+
+To get a pkg-config implementation, see <http://github.com/pkgconf/pkgconf>.
+See 'config.log' for more details" "$LINENO" 5; }
+else
+        SDL2_CFLAGS=$pkg_cv_SDL2_CFLAGS
+        SDL2_LIBS=$pkg_cv_SDL2_LIBS
+        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: yes" >&5
+printf '%s\n' "yes" >&6; }
+
+fi
+        SDL_CFLAGS="$SDL2_CFLAGS"
+        SDL_LIBS="$SDL2_LIBS"
+    fi
+
+    if test "$fxi" = yes; then
+                if test -n "$PKG_CONFIG" && \
+    { { printf '%s\n' "$as_me:${as_lineno-$LINENO}: \$PKG_CONFIG --exists --print-errors \"SDL2_mixer\""; } >&5
+  ($PKG_CONFIG --exists --print-errors "SDL2_mixer") 2>&5
+  ac_status=$?
+  printf '%s\n' "$as_me:${as_lineno-$LINENO}: \$? = $ac_status" >&5
+  test $ac_status = 0; }; then
+
+pkg_failed=no
+{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking for SDL2_mixer" >&5
+printf %s "checking for SDL2_mixer... " >&6; }
+
+if test -n "$SDL_MIXER_CFLAGS"; then
+    pkg_cv_SDL_MIXER_CFLAGS="$SDL_MIXER_CFLAGS"
+ elif test -n "$PKG_CONFIG"; then
+    if test -n "$PKG_CONFIG" && \
+    { { printf '%s\n' "$as_me:${as_lineno-$LINENO}: \$PKG_CONFIG --exists --print-errors \"SDL2_mixer\""; } >&5
+  ($PKG_CONFIG --exists --print-errors "SDL2_mixer") 2>&5
+  ac_status=$?
+  printf '%s\n' "$as_me:${as_lineno-$LINENO}: \$? = $ac_status" >&5
+  test $ac_status = 0; }; then
+  pkg_cv_SDL_MIXER_CFLAGS=`$PKG_CONFIG --cflags "SDL2_mixer" 2>/dev/null`
+		      test "x$?" != "x0" && pkg_failed=yes
+else
+  pkg_failed=yes
+fi
+ else
+    pkg_failed=untried
+fi
+if test -n "$SDL_MIXER_LIBS"; then
+    pkg_cv_SDL_MIXER_LIBS="$SDL_MIXER_LIBS"
+ elif test -n "$PKG_CONFIG"; then
+    if test -n "$PKG_CONFIG" && \
+    { { printf '%s\n' "$as_me:${as_lineno-$LINENO}: \$PKG_CONFIG --exists --print-errors \"SDL2_mixer\""; } >&5
+  ($PKG_CONFIG --exists --print-errors "SDL2_mixer") 2>&5
+  ac_status=$?
+  printf '%s\n' "$as_me:${as_lineno-$LINENO}: \$? = $ac_status" >&5
+  test $ac_status = 0; }; then
+  pkg_cv_SDL_MIXER_LIBS=`$PKG_CONFIG --libs "SDL2_mixer" 2>/dev/null`
+		      test "x$?" != "x0" && pkg_failed=yes
+else
+  pkg_failed=yes
+fi
+ else
+    pkg_failed=untried
+fi
+
+
+
+if test $pkg_failed = yes; then
+        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: no" >&5
+printf '%s\n' "no" >&6; }
+
+if $PKG_CONFIG --atleast-pkgconfig-version 0.20; then
+        _pkg_short_errors_supported=yes
+else
+        _pkg_short_errors_supported=no
+fi
+        if test $_pkg_short_errors_supported = yes; then
+                SDL_MIXER_PKG_ERRORS=`$PKG_CONFIG --short-errors --print-errors --cflags --libs "SDL2_mixer" 2>&1`
+        else
+                SDL_MIXER_PKG_ERRORS=`$PKG_CONFIG --print-errors --cflags --libs "SDL2_mixer" 2>&1`
+        fi
+        # Put the nasty error message in config.log where it belongs
+        echo "$SDL_MIXER_PKG_ERRORS" >&5
+
+        as_fn_error $? "Package requirements (SDL2_mixer) were not met:
+
+$SDL_MIXER_PKG_ERRORS
+
+Consider adjusting the PKG_CONFIG_PATH environment variable if you
+installed software in a non-standard prefix.
+
+Alternatively, you may set the environment variables SDL_MIXER_CFLAGS
+and SDL_MIXER_LIBS to avoid the need to call pkg-config.
+See the pkg-config man page for more details." "$LINENO" 5
+elif test $pkg_failed = untried; then
+        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: no" >&5
+printf '%s\n' "no" >&6; }
+        { { printf '%s\n' "$as_me:${as_lineno-$LINENO}: error: in '$ac_pwd':" >&5
+printf '%s\n' "$as_me: error: in '$ac_pwd':" >&2;}
+as_fn_error $? "A pkg-config implementation could not be found or is too old.  Make sure it
+is in your PATH or set the PKG_CONFIG environment variable to the full
+path to pkg-config.
+
+Alternatively, you may set the environment variables SDL_MIXER_CFLAGS
+and SDL_MIXER_LIBS to avoid the need to call pkg-config.
+See the pkg-config man page for more details.
+
+To get a pkg-config implementation, see <http://github.com/pkgconf/pkgconf>.
+See 'config.log' for more details" "$LINENO" 5; }
+else
+        SDL_MIXER_CFLAGS=$pkg_cv_SDL_MIXER_CFLAGS
+        SDL_MIXER_LIBS=$pkg_cv_SDL_MIXER_LIBS
+        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: yes" >&5
+printf '%s\n' "yes" >&6; }
+
+fi
+else
+  SDL_MIXER_LIBS="${SDL_MIXER_LIBS:--lSDL2_mixer}"
+fi
+
+        save_CPPFLAGS="$CPPFLAGS"
+        save_LIBS="$LIBS"
+        CPPFLAGS="$SDL_CFLAGS $SDL_MIXER_CFLAGS $CPPFLAGS"
+        LIBS="$SDL_MIXER_LIBS $SDL_LIBS $LIBS"
+        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking whether SDL2_mixer can be used" >&5
+printf %s "checking whether SDL2_mixer can be used... " >&6; }
+        cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+/* end confdefs.h.  */
+
+#include <SDL_mixer.h>
+#if SDL_MIXER_MAJOR_VERSION != 2
+#error SDL2_mixer required
+#endif
+
+int
+main (void)
+{
+return Mix_OpenAudio(22050, MIX_DEFAULT_FORMAT, 2, 1024);
+  ;
+  return 0;
+}
+_ACEOF
+if ac_fn_c_try_link "$LINENO"
+then :
+  { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: yes" >&5
+printf '%s\n' "yes" >&6; }
+else case e in #(
+  e)
+                { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: no" >&5
+printf '%s\n' "no" >&6; }
+                as_fn_error $? "SDL2_mixer development files not found or unusable" "$LINENO" 5
+             ;;
+esac
+fi
+rm -f core conftest.err conftest.$ac_objext conftest.beam \
+    conftest$ac_exeext conftest.$ac_ext
+        CPPFLAGS="$save_CPPFLAGS"
+        LIBS="$save_LIBS"
+    fi
+else
+if test "$fxc" = yes || test "$fxi" = yes; then
+
+		SDL_VERSION=1.2.0
 
 # Check whether --with-sdl-prefix was given.
 if test ${with_sdl_prefix+y}
@@ -5950,35 +6224,20 @@ rm -f core conftest.err conftest.$ac_objext conftest.beam \
 
   rm -f conf.sdltest
 
-  case "$target_os" in
-    mingw*)
-      SDL_LIBS="$SDL_LIBS -lwinmm -luser32 -lgdi32 -limm32 -lole32 -loleaut32 -lversion -luuid -lsetupapi -ldxguid -ldinput8 -lshell32"
-      ;;
-  esac
-
+	case "$target_os" in
+	    mingw*)
+	        SDL_LIBS="$SDL_LIBS -lwinmm -luser32 -lgdi32 -limm32 -lole32 -loleaut32 -lversion -luuid -lsetupapi -ldxguid -ldinput8 -lshell32"
+	        ;;
+	esac
 
 fi
 
 if test "$fxi" = yes; then
-    FENIX_DEPS="`cd \"$srcdir\" && pwd`/deps/local"
-    # macos-build.sh installs Mach-O libSDL_mixer here. Linux docker mounts
-    # the same tree: -Ldeps/local makes ld pick that .a, skip the objects,
-    # and leave Mix_* undefined. Only search it on Darwin.
-    if test -d "$FENIX_DEPS/lib"; then
-        case "$target_os" in
-            darwin*)
-                SDL_MIXER_CFLAGS="-I$FENIX_DEPS/include -I$FENIX_DEPS/include/SDL"
-                LIBS="-L$FENIX_DEPS/lib $LIBS"
-                COMMON_LIBS="$COMMON_LIBS -Wl,-rpath,$FENIX_DEPS/lib"
-                ;;
-        esac
-    fi
     { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking for SDL_mixer.h" >&5
 printf %s "checking for SDL_mixer.h... " >&6; }
     sdl_mixer_h=""
     for d in \
         $MINGW_PREFIX/include/SDL \
-        $FENIX_DEPS/include/SDL \
         /opt/fenix-static/include/SDL \
         /usr/include/SDL \
         /usr/local/include/SDL \
@@ -6006,7 +6265,6 @@ printf '%s\n' "$sdl_mixer_h" >&6; }
 printf '%s\n' "no" >&6; }
         as_fn_error $? "*** SDL_mixer 1.2 not found (need SDL_mixer 1.2, not SDL2/SDL3_mixer)" "$LINENO" 5
     fi
-
     case "$target_os" in
         mingw*|linux-gnu*|kfreebsd-gnu*)
             # --disable-music-ogg-shared leaves ov_* unresolved in libSDL_mixer.a
@@ -6068,6 +6326,8 @@ fi
 
             ;;
     esac
+fi
+
 fi
 
 if test "$map" = yes || test "$fpg" = yes; then

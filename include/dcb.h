@@ -34,8 +34,9 @@
 #ifndef __DCB_H
 #define __DCB_H
 
-#ifdef TARGET_MAC
-#include <SDL/SDL_types.h>
+#include <SDL_version.h>
+#if SDL_MAJOR_VERSION >= 2
+#include <SDL_stdinc.h>
 #else
 #include <SDL_types.h>
 #endif

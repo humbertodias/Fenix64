@@ -41,6 +41,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <SDL_version.h>
+#if SDL_MAJOR_VERSION >= 2
+#define SDL_MAIN_HANDLED
+#endif
 #include <SDL.h>
 #include "fxi.h"
 #include "font.h"
@@ -73,6 +77,9 @@ do_exit(int n)
 {
 	if (keytab_initialized) keytab_free() ;	
 	if (selected_joystick!=NULL) SDL_JoystickClose(selected_joystick) ;
+#if SDL_MAJOR_VERSION >= 2
+	gr_video_quit() ;
+#endif
 	SDL_Quit() ;
 	exit(n) ;
 }
@@ -90,14 +97,15 @@ do_exit(int n)
  *
  */
 
-main (int argc, char **argv)
+int main (int argc, char **argv)
 {
 	char * filename = 0 ;
 	char dcbname[256] ;
 	INSTANCE * mainproc_running ;
 	int i, j ;
 	int norun = 0 ;
-	const SDL_version * sdl_version ;
+	SDL_version sdl_version ;
+	Uint32 sdl_flags = SDL_INIT_VIDEO | SDL_INIT_JOYSTICK ;
 	char * ptr ;
 
     gr_con_printf ("\xAC" "15" VERSION) ;
@@ -112,17 +120,26 @@ main (int argc, char **argv)
 	srand (time(NULL)) ;
 
 	/* Init SDL info */
-	if ( SDL_Init (SDL_INIT_VIDEO | SDL_INIT_JOYSTICK | SDL_INIT_CDROM) < 0 ) {
+#if SDL_MAJOR_VERSION >= 2
+	SDL_SetMainReady() ;
+#else
+	sdl_flags |= SDL_INIT_CDROM ;
+#endif
+	if (SDL_Init(sdl_flags) < 0) {
 		printf ("SDL Init Error: %s\n", SDL_GetError()) ;
 		do_exit(1) ;
 	}
 
 	if (fxi) {
 		/* we are calling FXI.EXE */
-		sdl_version = SDL_Linked_Version();
+#if SDL_MAJOR_VERSION >= 2
+		SDL_GetVersion(&sdl_version) ;
+#else
+		sdl_version = *SDL_Linked_Version() ;
+#endif
 		gr_con_printf ("\xAC" "14SDL: %d.%d.%d (DLL loaded: %d.%d.%d)", 
 				SDL_MAJOR_VERSION, SDL_MINOR_VERSION, SDL_PATCHLEVEL,
-				sdl_version->major, sdl_version->minor, sdl_version->patch) ;
+				sdl_version.major, sdl_version.minor, sdl_version.patch) ;
 	}
 
 	SDL_JoystickEventState (SDL_ENABLE) ;

@@ -19,7 +19,12 @@
 #ifndef __SOUND_H
 #define __SOUND_H
 
-#include "SDL_mixer.h"
+#include <SDL_version.h>
+#if SDL_MAJOR_VERSION >= 2
+#include <SDL_mixer.h>
+#else
+#include "SDL_mixer_1_2.h"
+#endif
 
 void            sound_init      ();
 void            sound_close     ();

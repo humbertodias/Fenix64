@@ -2,9 +2,8 @@
 # Copy non-system dylibs next to Mach-O binaries and rewrite install names
 # to @executable_path so the tree runs without Homebrew.
 #
-# Homebrew's sdl12-compat (and often sdl2-compat) dlopen the next SDL at
-# runtime; those libraries do not appear in otool -L. Follow LC_RPATH from
-# the original keg so SDL2/SDL3 land next to the binaries (@loader_path).
+# Homebrew's sdl2-compat can load SDL3 through dlopen. Its LC_RPATH points
+# to the SDL3 keg, even though SDL3 is absent from otool -L.
 #
 #   bash scripts/macos-bundle-dylibs.sh dist/macos-static
 set -euo pipefail
@@ -29,13 +28,9 @@ rpaths_of() {
   otool -l "$1" 2>/dev/null | awk '/cmd LC_RPATH/{c=1} c && /path /{print $2; c=0}'
 }
 
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-
 should_bundle() {
   case "$1" in
     /System/*|/usr/lib/*|/Library/Apple/*|@executable_path/*|@loader_path/*) return 1 ;;
-    # macos-build.sh sets SDL_mixer id to @rpath/...; that must be copied
-    # and rewritten. Skipping @rpath left mixer out of the release zip.
     @rpath/*|/*) return 0 ;;
     *) return 1 ;;
   esac
@@ -46,7 +41,6 @@ find_dylib() {
   [[ -n "$dep" && -f "$dep" ]] && { printf '%s\n' "$dep"; return 0; }
   for d in \
       "$DEST/$base" \
-      "$ROOT/deps/local/lib/$base" \
       /opt/homebrew/lib/"$base" \
       /usr/local/lib/"$base"; do
     [[ -f "$d" ]] && { printf '%s\n' "$d"; return 0; }
@@ -105,7 +99,7 @@ seed_from_dir() {
   done
 }
 
-# sdl12-compat / sdl2-compat look for the next SDL via LC_RPATH (Cellar layout).
+# sdl2-compat looks for SDL3 via LC_RPATH (Cellar layout).
 seed_rpath_dylibs() {
   local origin="$1" origin_dir rpath resolved keg
   origin="$(canon "$origin")"
@@ -146,72 +140,12 @@ bundle_one() {
       install_name_tool -id "@executable_path/$base" "$dest_lib"
       rewrite_rpaths "$dest_lib"
     fi
-    # Rewrite even if the original prefix path is gone (moved clone / SKIP_MIXER).
+    if [[ ! -f "$dest_lib" ]]; then
+      echo "Cannot bundle $dep required by $bin" >&2
+      exit 1
+    fi
     install_name_tool -change "$dep" "@executable_path/$base" "$bin"
   done < <(load_dylibs "$bin")
-}
-
-has_mixer() {
-  local f
-  for f in "$DEST"/libSDL_mixer*.dylib; do
-    [[ -e "$f" ]] && return 0
-  done
-  return 1
-}
-
-# fxi links SDL_mixer via @rpath; otool -L does not give an absolute path
-# the Homebrew/keg walk can follow, so copy it from deps/local explicitly.
-ensure_mixer() {
-  has_mixer && return 0
-  local candidate
-  for candidate in \
-      "$ROOT/deps/local/lib/libSDL_mixer-1.2.0.dylib" \
-      /opt/homebrew/lib/libSDL_mixer-1.2.0.dylib \
-      /usr/local/lib/libSDL_mixer-1.2.0.dylib; do
-    if [[ -f "$candidate" ]]; then
-      copy_keg_dylib "$candidate"
-      return 0
-    fi
-  done
-  echo "fxi needs libSDL_mixer next to the binary (deps/local or Homebrew)." >&2
-  exit 1
-}
-
-has_sdl1() {
-  local f
-  for f in "$DEST"/libSDL-1.2*.dylib; do
-    [[ -e "$f" ]] && return 0
-  done
-  return 1
-}
-
-has_sdl2() {
-  local f
-  for f in "$DEST"/libSDL2-2.0*.dylib "$DEST"/libSDL2.dylib; do
-    [[ -e "$f" ]] && return 0
-  done
-  return 1
-}
-
-# If LC_RPATH did not yield SDL2 (older bottles), look in well-known prefixes.
-ensure_sdl2() {
-  has_sdl1 || return 0
-  has_sdl2 && return 0
-  local d candidate
-  for d in \
-      /opt/homebrew/opt/sdl2/lib \
-      /opt/homebrew/opt/sdl2-compat/lib \
-      /usr/local/opt/sdl2/lib \
-      /usr/local/opt/sdl2-compat/lib; do
-    for candidate in "$d"/libSDL2-2.0.0.dylib "$d"/libSDL2-2.0.dylib; do
-      if [[ -f "$candidate" ]]; then
-        copy_keg_dylib "$candidate"
-        return 0
-      fi
-    done
-  done
-  echo "sdl12-compat needs libSDL2 next to the binary (brew install sdl2)." >&2
-  exit 1
 }
 
 pass=0
@@ -226,7 +160,6 @@ while true; do
     is_macho "$f" || continue
     seed_rpath_dylibs "$f"
   done
-  ensure_sdl2
   for f in "$DEST"/*; do
     is_macho "$f" || continue
     chmod u+w "$f"
@@ -242,16 +175,6 @@ while true; do
   done
   [[ "$leftover" -eq 0 && "$after" -eq "$before" ]] && break
 done
-
-if has_sdl1 && ! has_sdl2; then
-  echo "bundled SDL 1.2 without SDL2; sdl12-compat will fail at runtime" >&2
-  exit 1
-fi
-
-if ! has_mixer; then
-  echo "bundled binaries without SDL_mixer; fxi will fail at runtime" >&2
-  exit 1
-fi
 
 if command -v codesign >/dev/null 2>&1; then
   for f in "$DEST"/*; do

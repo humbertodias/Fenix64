@@ -178,7 +178,7 @@ void gr_con_getkey(int key, int sym)
 	char buffer[2] ;
 	const char * command;
 
-	if (key == 0 && sym == 273)
+	if (key == 0 && sym == SDLK_UP)
 	{
 		command = gr_con_getcommand(--history_offset);
 		if (command == NULL)
@@ -186,7 +186,7 @@ void gr_con_getkey(int key, int sym)
 		else
 			strncpy (console_input, command, 127);
 	}
-	if (key == 0 && sym == 274)
+	if (key == 0 && sym == SDLK_DOWN)
 	{
 		if (history_offset == -1)
 		{
@@ -215,7 +215,7 @@ void gr_con_getkey(int key, int sym)
 		*console_input = 0 ;
 		history_offset = 0;
 	}
-	if (key >= 32 && key <= 255)
+	if (key >= 32 && key <= 255 && strlen(console_input) < sizeof(console_input) - 1)
 	{
 		buffer[0] = key ;
 		buffer[1] = 0 ;

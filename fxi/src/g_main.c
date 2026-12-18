@@ -47,7 +47,6 @@
 #endif
 
 #include <SDL.h>
-#include <SDL_keysym.h>
 
 #ifdef TARGET_BeOS
 #include "Be_compat/be_compat.h"
@@ -57,6 +56,12 @@
 #include "dcb.h"
 
 SDL_Surface * screen ;
+
+#if SDL_MAJOR_VERSION >= 2
+static SDL_Window * window ;
+static SDL_Renderer * renderer ;
+static SDL_Texture * frame_texture ;
+#endif
 
 GRAPH * background ;
 GRAPH * scrbitmap = 0 ;
@@ -95,10 +100,32 @@ int joy_x[8] = { 0, 0, 0, 0, 0, 0, 0, 0 } ;
 int joy_y[8] = { 0, 0, 0, 0, 0, 0, 0, 0 } ;
 int joy_b[8] = { 0, 0, 0, 0, 0, 0, 0, 0 } ;
 
-static int sdl_equiv[SDLK_LAST+1] ; 
+#if SDL_MAJOR_VERSION >= 2
+#define SDL_GetKeyState SDL_GetKeyboardState
+#else
+static int sdl_equiv[SDLK_LAST+1] ;
+#endif
 key_equiv key_table[127] ;  /* Now we have a search table with equivs */ 
 unsigned char * keystate ;		  /* Pointer to key states */
 int keystate_size = 0 ;
+
+#if SDL_MAJOR_VERSION >= 2
+#define SDLK_KP0 SDLK_KP_0
+#define SDLK_KP1 SDLK_KP_1
+#define SDLK_KP2 SDLK_KP_2
+#define SDLK_KP3 SDLK_KP_3
+#define SDLK_KP4 SDLK_KP_4
+#define SDLK_KP5 SDLK_KP_5
+#define SDLK_KP6 SDLK_KP_6
+#define SDLK_KP7 SDLK_KP_7
+#define SDLK_KP8 SDLK_KP_8
+#define SDLK_KP9 SDLK_KP_9
+#define SDLK_RMETA SDLK_RGUI
+#define SDLK_LMETA SDLK_LGUI
+#define SDLK_NUMLOCK SDLK_NUMLOCKCLEAR
+#define SDLK_SCROLLOCK SDLK_SCROLLLOCK
+#define SDLK_PRINT SDLK_PRINTSCREEN
+#endif
 
 static int equivs[] =
 {
@@ -485,13 +512,21 @@ void keytab_init()
 {
 	int * ptr = equivs ;
 
+#if SDL_MAJOR_VERSION < 2
 	memset (sdl_equiv, 0, sizeof(sdl_equiv));
+#endif
 	memset (key_table,  0, sizeof(key_table)) ;
 
 	while (*ptr != -1)
 	{
+#if SDL_MAJOR_VERSION >= 2
+		SDL_Scancode scan = SDL_GetScancodeFromKey(ptr[0]) ;
+		if (scan != SDL_SCANCODE_UNKNOWN)
+			add_key_equiv(scan, ptr[1]) ;
+#else
 		sdl_equiv[*ptr] = ptr[1] ;
 		add_key_equiv(ptr[0],ptr[1]) ;
+#endif
 		ptr += 2 ;
 	}
 	if (keystate == NULL)
@@ -501,7 +536,11 @@ void keytab_init()
 	}
 	memcpy (keystate, SDL_GetKeyState(NULL), keystate_size) ;
 
-	SDL_EnableUNICODE(1);
+#if SDL_MAJOR_VERSION >= 2
+	SDL_StartTextInput() ;
+#else
+	SDL_EnableUNICODE(1) ;
+#endif
 	keytab_initialized = 1 ;
 }
 
@@ -534,6 +573,35 @@ int gr_key (int code)
 	return found ;
 }
 
+#if SDL_MAJOR_VERSION >= 2
+static int fenix_keycode(SDL_Keycode key)
+{
+	int * ptr, code = 0 ;
+
+	for (ptr = equivs ; *ptr != -1 ; ptr += 2)
+		if (*ptr == key) code = ptr[1] ;
+	return code ;
+}
+
+/* Fenix's DOS character table takes a single Latin-1 byte. */
+static int text_byte(const unsigned char ** text)
+{
+	const unsigned char * p = *text ;
+	int byte = *p++ ;
+
+	if (byte >= 0x80)
+	{
+		if ((byte == 0xC2 || byte == 0xC3) && (*p & 0xC0) == 0x80)
+			byte = ((byte & 3) << 6) | (*p++ & 0x3F) ;
+		else
+			byte = 0 ;
+		while ((*p & 0xC0) == 0x80) p++ ;
+	}
+	*text = p ;
+	return byte ;
+}
+#endif
+
 /*
  *  FUNCTION : do_events
  *
@@ -551,8 +619,13 @@ int gr_key (int code)
 static void do_events ()
 {
 	SDL_Event e ;
+#if SDL_MAJOR_VERSION >= 2
+	SDL_Keymod m ;
+	int text_slot = -2 ; /* -2: no key, -1: globals, >= 0: keyring entry */
+#else
 	SDLMod m ;
-	int k,asc ;
+#endif
+	int k, asc, unicode ;
 	int pressed ;
 	key_equiv * curr ;
 
@@ -572,7 +645,6 @@ static void do_events ()
 	/* Actualizar eventos */
 	
 	keypress = 0 ;
-	m = SDL_GetModState() ;
 
 	/* El cambio de mouse.x/y afecta directamente al ratón */
 
@@ -580,13 +652,22 @@ static void do_events ()
 		(GLODWORD(MOUSEX) != last_mouse_x ||
 		 GLODWORD(MOUSEY) != last_mouse_y))
 	{
+#if SDL_MAJOR_VERSION >= 2
+		int x, y ;
+		SDL_RenderLogicalToWindow(renderer, GLODWORD(MOUSEX), GLODWORD(MOUSEY), &x, &y) ;
+		SDL_WarpMouseInWindow(window, x, y) ;
+#else
 		SDL_WarpMouse ((Uint16)GLODWORD(MOUSEX), (Uint16)GLODWORD(MOUSEY)) ;
+#endif
 	}
 
 	/* Procesa los eventos pendientes */
 	/* Reset ascii and scancode if last key was released... */	
 	/* must check all the linked equivs */
 
+#if SDL_MAJOR_VERSION >= 2
+	SDL_PumpEvents() ;
+#endif
 	if (show_console == 0)
 		memcpy (keystate, SDL_GetKeyState(NULL), keystate_size) ;
 
@@ -594,7 +675,7 @@ static void do_events ()
 	GLODWORD(MOUSEWHEELDOWN) = 0 ;
 
 	pressed = 0 ;
-	if (GLODWORD(SCANCODE)!=0) {
+	if (GLODWORD(SCANCODE)>0 && GLODWORD(SCANCODE)<127) {
 		curr = &key_table[GLODWORD(SCANCODE)] ;
 		while (curr!=NULL && pressed == 0) {
 			if (keystate[curr->sdlk_equiv]) pressed = 1 ;
@@ -627,9 +708,18 @@ static void do_events ()
 				if (e.button.button == 1) GLODWORD(MOUSELEFT)     = 1 ;
 				if (e.button.button == 2) GLODWORD(MOUSEMIDDLE)   = 1 ;
 				if (e.button.button == 3) GLODWORD(MOUSERIGHT)    = 1 ;
+#if SDL_MAJOR_VERSION < 2
 				if (e.button.button == 4) GLODWORD(MOUSEWHEELUP)++ ;
 				if (e.button.button == 5) GLODWORD(MOUSEWHEELDOWN)++ ;
+#endif
 				break ;
+#if SDL_MAJOR_VERSION >= 2
+			case SDL_MOUSEWHEEL:
+				k = e.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -e.wheel.y : e.wheel.y ;
+				if (k > 0) GLODWORD(MOUSEWHEELUP) += k ;
+				if (k < 0) GLODWORD(MOUSEWHEELDOWN) -= k ;
+				break ;
+#endif
 /*
 			case SDL_JOYBUTTONDOWN:
 				if (e.jbutton.which < MAX_JOYSTICKS)
@@ -653,7 +743,54 @@ static void do_events ()
 				}
 				break ;
 */
+#if SDL_MAJOR_VERSION >= 2
+			case SDL_TEXTINPUT:
+			{
+				const unsigned char * text = (const unsigned char *)e.text.text ;
+				while (*text)
+				{
+					unicode = text_byte(&text) ;
+					if (!unicode) continue ;
+					if (show_console)
+						gr_con_getkey(unicode, SDLK_UNKNOWN) ;
+					else if (text_slot == -1)
+						GLODWORD(ASCII) = win_to_dos[unicode] ;
+					else if (text_slot >= 0)
+						keyring[text_slot].ascii = win_to_dos[unicode] ;
+					else if (!keypress)
+					{
+						GLODWORD(ASCII) = win_to_dos[unicode] ;
+						GLODWORD(SCANCODE) = 0 ;
+						keypress = 1 ;
+					}
+					else
+					{
+						keyring[keyring_tail].ascii = win_to_dos[unicode] ;
+						keyring[keyring_tail].scancode = 0 ;
+						if (++keyring_tail == 64) keyring_tail = 0 ;
+					}
+					text_slot = -2 ;
+				}
+				break ;
+			}
+#endif
 			case SDL_KEYDOWN:
+				m = e.key.keysym.mod ;
+#if SDL_MAJOR_VERSION >= 2
+				text_slot = -2 ;
+				unicode = 0 ;
+				switch (e.key.keysym.sym)
+				{
+					case SDLK_BACKSPACE: unicode = 8 ; break ;
+					case SDLK_TAB:       unicode = 9 ; break ;
+					case SDLK_RETURN:
+					case SDLK_KP_ENTER:  unicode = 13 ; break ;
+					case SDLK_ESCAPE:    unicode = 27 ; break ;
+					case SDLK_DELETE:    unicode = 127 ; break ;
+				}
+#else
+				unicode = e.key.keysym.unicode ;
+#endif
 
 				/* Teclas del sistema ALT+... (sólo modo debug) */
 
@@ -747,49 +884,36 @@ static void do_events ()
 					}
 					if (!(m & KMOD_LALT)) 
 					{
-						gr_con_getkey (e.key.keysym.unicode,
-							e.key.keysym.sym) ;
+						gr_con_getkey (unicode, e.key.keysym.sym) ;
 						break ;
 					}
 				}
 
 				/* Almacena la pulsación de la tecla */
 
-				k = sdl_equiv[e.key.keysym.sym];
-				if (k == 0) 
-				{
-					gr_con_printf ("Warning: symbol %d not defined", 
-						e.key.keysym.sym);
-				}
-				m = e.key.keysym.mod ;
+#if SDL_MAJOR_VERSION >= 2
+				k = fenix_keycode(e.key.keysym.sym) ;
+#else
+				k = sdl_equiv[e.key.keysym.sym] ;
+#endif
+				asc = unicode ? win_to_dos[unicode & 0xFF] : 0 ;
+#if SDL_MAJOR_VERSION < 2
+				if (asc >= 'a' && asc <= 'z' &&
+				    (m & (KMOD_LSHIFT | KMOD_RSHIFT) || keystate[SDLK_CAPSLOCK]))
+					asc -= 'a' - 'A' ;
+#else
+				text_slot = keypress ? keyring_tail : -1 ;
+#endif
 
-                if (!keypress) 
+				if (!keypress)
 				{
 					GLODWORD(SCANCODE) = k ;
-					if (e.key.keysym.unicode) 
-					{
-						asc = win_to_dos[e.key.keysym.unicode & 0xFF] ;
-					    
-						/* ascii mayusculas */
-					    if (asc >= 0X61 && asc <= 0X7A && (m & KMOD_LSHIFT || m & KMOD_RSHIFT || keystate[SDLK_CAPSLOCK]))
-							asc -= 0x20 ;
-					} 
-					else asc = 0 ;
-					
 					GLODWORD(ASCII) = asc ;
 					keypress = 1 ;
-				} 
-				else 
+				}
+				else
 				{
 					keyring[keyring_tail].scancode = k ;
-					if (e.key.keysym.unicode) {
-						asc = win_to_dos[e.key.keysym.unicode & 0x7F] ;
-					    /*ascii mayusculas */
-					    if (asc >= 0X61 && GLODWORD(ASCII) <= 0X7A && (m & KMOD_LSHIFT || m & KMOD_RSHIFT || keystate[SDLK_CAPSLOCK]))
-							asc -= 0x20 ;
-					} else {
-						asc = 0 ; /* NON PRINTABLE */
-					}
 					keyring[keyring_tail].ascii = asc ;
 					if (++keyring_tail == 64) keyring_tail = 0 ;
 				}
@@ -814,6 +938,7 @@ static void do_events ()
 		if (++keyring_start == 64) keyring_start = 0 ;
 	}
 
+	m = SDL_GetModState() ;
 	/* Now actualized every frame... */
 	GLODWORD(SHIFTSTATUS) = 
 		((m & KMOD_LSHIFT)                    ? 1 : 0) +
@@ -1868,9 +1993,6 @@ void gr_draw_screen (GRAPH * dest, int restore_type, int dump_type)
 
 void gr_draw_frame ()
 {
-#ifdef TARGET_MAC
-	jump = 0 ;
-#endif
 	if (jump)
 	{
 		do_events() ;		/* Recoge teclas y demás     */
@@ -1918,141 +2040,84 @@ void gr_draw_frame ()
 
 static int screen_locked = 0 ;
 
-#ifdef TARGET_MAC
-/* RGB565, same masks as Fenix 16-bit and main's scale path.
- * Do not use a 32-bit surface with Amask 0: SDL 1.2 then picks an
- * alpha channel and scrambles R/B (wrong colors on Metal). */
-static SDL_Surface * mac_565 = NULL ;
-static SDL_Surface * mac_565s = NULL ;
-
-static SDL_Surface * mac_rgb565_get (SDL_Surface ** slot, int w, int h)
+#if SDL_MAJOR_VERSION >= 2
+void gr_video_quit(void)
 {
-	if (*slot && ((*slot)->w != w || (*slot)->h != h))
-	{
-		SDL_FreeSurface (*slot) ;
-		*slot = NULL ;
-	}
-	if (!*slot)
-	{
-		*slot = SDL_CreateRGBSurface (SDL_SWSURFACE, w, h, 16,
-			0xF800, 0x07E0, 0x001F, 0) ;
-		if (*slot)
-			SDL_SetAlpha (*slot, 0, 255) ;
-	}
-	return *slot ;
+	SDL_DestroyTexture(frame_texture) ;
+	SDL_DestroyRenderer(renderer) ;
+	SDL_DestroyWindow(window) ;
+	SDL_FreeSurface(screen) ;
+	frame_texture = NULL ;
+	renderer = NULL ;
+	window = NULL ;
+	screen = NULL ;
 }
 
-static void mac_present (void)
+static int open_video_mode(int width, int height)
 {
-	SDL_Surface * fb, * scaled ;
-	SDL_Color * pal ;
-	SDL_Rect dstrect ;
-	Uint16 mapped[256] ;
-	int n, x, y, row, col, scale ;
-	int src_w, src_h, dst_w, dst_h ;
+	int window_width = width, window_height = height ;
+	int depth = enable_16bits || enable_2xscale ? 16 : 8 ;
+	Uint32 format = depth == 16 ? SDL_PIXELFORMAT_RGB565 : SDL_PIXELFORMAT_INDEX8 ;
+	Uint32 flags = full_screen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0 ;
 
-	if (!screen || !scrbitmap || !scrbitmap->data) return ;
+	gr_video_quit() ;
 
-	src_w = scrbitmap->width ;
-	src_h = scrbitmap->height ;
-	if (src_w < 1 || src_h < 1) return ;
-
-	fb = mac_rgb565_get (&mac_565, src_w, src_h) ;
-	if (!fb || !fb->pixels) return ;
-
-	pal = (fade_step < 64) ? vpalette : palette ;
-	for (n = 0 ; n < 256 ; n++)
-		mapped[n] = (Uint16) SDL_MapRGB (fb->format, pal[n].r, pal[n].g, pal[n].b) ;
-
-	for (y = 0 ; y < src_h ; y++)
+#ifdef TARGET_MAC
+	if (!full_screen)
 	{
-		Uint16 * dst = (Uint16 *) ((Uint8 *) fb->pixels + y * fb->pitch) ;
-		if (scrbitmap->depth == 8)
+		SDL_Rect bounds ;
+		int scale = 1 ;
+		if (SDL_GetDisplayUsableBounds(0, &bounds) == 0)
 		{
-			Uint8 * src = (Uint8 *) scrbitmap->data + y * scrbitmap->pitch ;
-			for (x = 0 ; x < src_w ; x++)
-				dst[x] = mapped[src[x]] ;
+			while (scale < 8 && width * (scale + 1) <= bounds.w - 64 &&
+			                    height * (scale + 1) <= bounds.h - 80)
+				scale++ ;
 		}
-		else
-		{
-			memcpy (dst, (Uint8 *) scrbitmap->data + y * scrbitmap->pitch,
-				(size_t) src_w * 2) ;
-		}
+		window_width *= scale ;
+		window_height *= scale ;
 	}
+#endif
 
-	scale = screen->w / src_w ;
-	if (screen->h / src_h < scale)
-		scale = screen->h / src_h ;
-	if (scale < 1) scale = 1 ;
+	window = SDL_CreateWindow(apptitle ? apptitle : "Fenix",
+		SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+		window_width, window_height, flags) ;
+	if (!window) return -1 ;
 
-	dst_w = src_w * scale ;
-	dst_h = src_h * scale ;
+	renderer = SDL_CreateRenderer(window, -1,
+		double_buffer ? SDL_RENDERER_PRESENTVSYNC : 0) ;
+	if (!renderer && double_buffer)
+		renderer = SDL_CreateRenderer(window, -1, 0) ;
+	if (!renderer) return -1 ;
 
-	if (scale == 1)
-		scaled = fb ;
-	else
-	{
-		scaled = mac_rgb565_get (&mac_565s, dst_w, dst_h) ;
-		if (!scaled || !scaled->pixels) return ;
-		for (y = 0 ; y < src_h ; y++)
-		{
-			Uint16 * src = (Uint16 *) ((Uint8 *) fb->pixels + y * fb->pitch) ;
-			for (row = 0 ; row < scale ; row++)
-			{
-				Uint16 * dst = (Uint16 *) ((Uint8 *) scaled->pixels
-					+ (y * scale + row) * scaled->pitch) ;
-				for (x = 0 ; x < src_w ; x++)
-				{
-					Uint16 p = src[x] ;
-					for (col = 0 ; col < scale ; col++)
-						*dst++ = p ;
-				}
-			}
-		}
-	}
+	if (SDL_RenderSetLogicalSize(renderer, enable_2xscale ? width / 2 : width,
+		enable_2xscale ? height / 2 : height) < 0)
+		return -1 ;
 
-	if (screen->w != dst_w || screen->h != dst_h)
-		SDL_FillRect (screen, NULL, 0) ;
+	screen = SDL_CreateRGBSurfaceWithFormat(0, width, height, depth, format) ;
+	if (!screen) return -1 ;
 
-	dstrect.x = (Sint16) ((screen->w - dst_w) / 2) ;
-	dstrect.y = (Sint16) ((screen->h - dst_h) / 2) ;
-	dstrect.w = (Uint16) dst_w ;
-	dstrect.h = (Uint16) dst_h ;
-	SDL_BlitSurface (scaled, NULL, screen, &dstrect) ;
-	SDL_Flip (screen) ;
-	SDL_UpdateRect (screen, 0, 0, 0, 0) ;
+	frame_texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGB888,
+		SDL_TEXTUREACCESS_STREAMING, width, height) ;
+	return frame_texture ? 0 : -1 ;
+}
+
+static void present_screen(void)
+{
+	SDL_Surface * frame ;
+
+	/* SDL converts INDEX8 (using its current palette) or RGB565 into RGB888. */
+	if (SDL_LockTextureToSurface(frame_texture, NULL, &frame) < 0) return ;
+	SDL_BlitSurface(screen, NULL, frame, NULL) ;
+	SDL_UnlockTexture(frame_texture) ;
+	SDL_RenderClear(renderer) ;
+	SDL_RenderCopy(renderer, frame_texture, NULL, NULL) ;
+	SDL_RenderPresent(renderer) ;
 }
 #endif
 
 int gr_lock_screen()
 {
 	if (screen_locked) return 1 ;
-
-#ifdef TARGET_MAC
-	/* Never map the game buffer onto the window surface: sdl12-compat
-	 * (Metal) often has NULL pixels and 8-bit palettes do not present. */
-	screen_locked = 1 ;
-	scrbitmap_is_fake = 0 ;
-	{
-		int w = scr_width ? scr_width : 320 ;
-		int h = scr_height ? scr_height : 200 ;
-		int d = enable_16bits ? 16 : 8 ;
-
-		if (scrbitmap && (scrbitmap->width != w || scrbitmap->height != h
-				|| scrbitmap->depth != d || !scrbitmap->data))
-		{
-			bitmap_destroy (scrbitmap) ;
-			scrbitmap = 0 ;
-		}
-		if (!scrbitmap)
-		{
-			scrbitmap = bitmap_new (0, w, h, d) ;
-			bitmap_add_cpoint (scrbitmap, 0, 0) ;
-			memset (scrbitmap->data, 0, (size_t)scrbitmap->pitch * scrbitmap->height) ;
-		}
-	}
-	return 1 ;
-#else
 
 	screen_locked = 1 ;
 
@@ -2062,7 +2127,7 @@ int gr_lock_screen()
 		return -1 ;
 	}
 
-	if (!enable_2xscale && !double_buffer &&
+	if (!enable_2xscale && !double_buffer && !(enable_16bits && enable_filtering) &&
 	    screen->format->BytesPerPixel == (enable_16bits ? 2 : 1))
 	{
 		if (!scrbitmap)
@@ -2107,7 +2172,6 @@ int gr_lock_screen()
 	}
 
 	return 1 ;
-#endif
 }
 
 void gr_unlock_screen()
@@ -2117,11 +2181,6 @@ void gr_unlock_screen()
 	if (!screen_locked) return ;
 	screen_locked = 0 ;
 
-#ifdef TARGET_MAC
-	mac_present () ;
-	return ;
-#endif
-
 	if (screen->pixels == 0) return ;
 
 	if (enable_2xscale)
@@ -2130,7 +2189,8 @@ void gr_unlock_screen()
 		{
 			Uint8 * original;
 			Uint16 * extra;
-			int length = scrbitmap->width * scrbitmap->height, n;
+			int n, x, y;
+			SDL_Color * pal = fade_step < 64 ? vpalette : palette ;
 
 			if (scrbitmap_extra == NULL 
 				|| scrbitmap_extra->width != scrbitmap->width 
@@ -2141,42 +2201,45 @@ void gr_unlock_screen()
 				scrbitmap_extra = bitmap_new (0, scrbitmap->width, scrbitmap->height, 16);
 			}
 
-			original = scrbitmap->data;
-			extra = scrbitmap_extra->data;
+			if (!scrbitmap_extra)
+			{
+				SDL_UnlockSurface(screen) ;
+				return ;
+			}
 			for (n = 0 ; n < 256 ; n++)
-				colorequiv[n] = SDL_MapRGB (screen->format,
-				palette[n].r, palette[n].g, palette[n].b) ;
-			while (length--)
-				*extra++ = colorequiv[*original++];
-#ifndef TARGET_MAC
+				colorequiv[n] = SDL_MapRGB(screen->format, pal[n].r, pal[n].g, pal[n].b) ;
+			for (y = 0 ; y < scrbitmap->height ; y++)
+			{
+				original = (Uint8 *)scrbitmap->data + y * scrbitmap->pitch ;
+				extra = (Uint16 *)((Uint8 *)scrbitmap_extra->data + y * scrbitmap_extra->pitch) ;
+				for (x = 0 ; x < scrbitmap->width ; x++)
+					extra[x] = colorequiv[original[x]] ;
+			}
 			AdMame2x (scrbitmap_extra->data, scrbitmap_extra->pitch,
 				      screen->pixels, screen->pitch,
 					  scrbitmap->width, scrbitmap->height);
-#endif
 		}
 		else
 		{
-#ifndef TARGET_MAC
 			AdMame2x (scrbitmap->data, scrbitmap->pitch,
 				      screen->pixels, screen->pitch,
 					  scrbitmap->width, scrbitmap->height);
-#endif
 		}
 
 		SDL_UnlockSurface (screen) ;
+#if SDL_MAJOR_VERSION < 2
 		SDL_UpdateRect (screen, 0, 0, 0, 0) ;
+#endif
 	}
 	else if (scrbitmap_is_fake)
 	{
 		SDL_UnlockSurface (screen) ;
 		scrbitmap->data = 0 ;
+#if SDL_MAJOR_VERSION < 2
 		if (double_buffer)
 			SDL_Flip(screen) ;
 		else
 		{
-#ifdef TARGET_MAC
-			SDL_UpdateRect (screen, 0, 0, 0, 0) ;
-#else
 			if (updaterects_count == 0)
 				/* Nothing to update! */ ;
 			else
@@ -2193,8 +2256,8 @@ void gr_unlock_screen()
 				}
 				SDL_UpdateRects (screen, updaterects_count, rects) ;
 			}
-#endif
 		}
+#endif
 	}
 	else
 	{
@@ -2211,7 +2274,8 @@ void gr_unlock_screen()
 
 				for (a = 0 ; a < screen->h ; a++)
 				{
-					ptr  = (Uint16 *)screen->pixels + screen->pitch * a / 2 ;
+					ptr = (Uint16 *)screen->pixels + screen->pitch * a / 2 ;
+					orig = (Uint16 *)((Uint8 *)scrbitmap->data + a * scrbitmap->pitch) ;
 
 					for (n = 0 ; n < screen->w-1 ; n++)
 					{
@@ -2220,7 +2284,7 @@ void gr_unlock_screen()
 
 						ptr++, orig++ ;
 					} 
-					*ptr++ = *orig++ ;
+					*ptr = *orig ;
 				}
 			}
 			else
@@ -2289,14 +2353,22 @@ void gr_unlock_screen()
 		}
 
 		SDL_UnlockSurface (screen) ;
+#if SDL_MAJOR_VERSION < 2
 		SDL_UpdateRect (screen, 0, 0, 0, 0) ;
+#endif
 	}
+#if SDL_MAJOR_VERSION >= 2
+	present_screen() ;
+#endif
 }
 
 void gr_init(int width, int height)
 {
 	int n ;
-	int sdl_flags = 0;
+#if SDL_MAJOR_VERSION < 2
+	int sdl_flags ;
+#endif
+	int mode_ok ;
 	SDL_Surface *ico ;
 
 	if (globaldata)
@@ -2321,37 +2393,15 @@ void gr_init(int width, int height)
 	if (scr_initialized && scrbitmap)
 	{
 		if (scrbitmap_is_fake)
-			free (scrbitmap) ;
-		else 
-			bitmap_destroy (scrbitmap) ;
+			scrbitmap->data = NULL ;
+		bitmap_destroy (scrbitmap) ;
 
 		scrbitmap = 0 ;
 	}
 
 	if (!scr_initialized) scr_initialized = 1 ;
 
-	// Aqui las llamadas a SDL_WM funcs...
-	SDL_WM_SetCaption(apptitle,"") ;
-	// Icono...
-	// Necesitamos crar una surface a partir de un MAP generico de 16x16...	
-	if (icono) {				
-		if (icono->depth == 8) {
-			ico = SDL_CreateRGBSurfaceFrom(icono->data,32,32,8,32,0x00,0x00,0x00,0x00) ;
-			SDL_SetPalette(ico, SDL_LOGPAL , palette, 0, 256);
-		} else {
-			ico = SDL_CreateRGBSurfaceFrom(icono->data,32,32,16,64,0xF800,0x07E0,0x001F,0x00) ;
-		}
-		SDL_SetColorKey(ico, SDL_SRCCOLORKEY, SDL_MapRGB(ico->format,0,0,0)) ;
-		SDL_WM_SetIcon(ico, NULL);
-		SDL_FreeSurface(ico) ;		
-	}	
-
-#ifdef TARGET_MAC
-	/* mac_present integer-scales the native game buffer; do not also
-	 * double width/height here or scr_width stays at 2x without a restore. */
-	enable_2xscale = 0 ;
-#endif
-	if (width <= 400 && enable_2xscale)
+	if (width >= 2 && width <= 400 && height >= 2 && enable_2xscale)
 	{
 		width *= 2;
 		height *= 2;
@@ -2361,55 +2411,20 @@ void gr_init(int width, int height)
 		enable_2xscale = 0 ;
 	}
 
-	/* Setup the SDL Video Mode */
-
-	sdl_flags = SDL_HWPALETTE;
-	if (double_buffer)
-		sdl_flags |= SDL_DOUBLEBUF;
-	if (full_screen)
-		sdl_flags |= SDL_FULLSCREEN;
-	if (hardware_scr)
-		sdl_flags |= SDL_HWSURFACE;
-	else
-		sdl_flags |= SDL_SWSURFACE;
-
-#ifdef TARGET_MAC
-	/* Integer-scaled windowed 16-bit, same as main when SCALE is on.
-	 * 8-bit palettes do not present on Metal. */
-	{
-		int scale = 2 ;
-		int try_scale ;
-		const SDL_VideoInfo * vi = SDL_GetVideoInfo () ;
-		int dw = 1920, dh = 1080 ;
-
-		if (vi && vi->current_w >= 320 && vi->current_h >= 200)
-		{
-			dw = vi->current_w ;
-			dh = vi->current_h ;
-		}
-		scale = 1 ;
-		for (try_scale = 2 ; try_scale <= 8 ; try_scale++)
-		{
-			if (width * try_scale <= dw - 64 && height * try_scale <= dh - 80)
-				scale = try_scale ;
-		}
-		if (width <= 400 && scale < 2)
-			scale = 2 ;
-
-		sdl_flags = SDL_SWSURFACE | SDL_DOUBLEBUF ;
-		screen = NULL ;
-		while (scale >= 1 && !screen)
-		{
-			screen = SDL_SetVideoMode (width * scale, height * scale, 16, sdl_flags) ;
-			if (!screen)
-				screen = SDL_SetVideoMode (width * scale, height * scale, 0, sdl_flags) ;
-			if (!screen)
-				scale-- ;
-		}
-	}
+	/* Setup the SDL video mode */
+#if SDL_MAJOR_VERSION >= 2
+	mode_ok = open_video_mode(width, height) == 0 ;
 #else
-	screen = SDL_SetVideoMode (width, height, 
-		  ((enable_16bits || enable_2xscale) ? 16:8), sdl_flags);
+	SDL_WM_SetCaption(apptitle, "") ;
+	sdl_flags = SDL_HWPALETTE ;
+	if (double_buffer)
+		sdl_flags |= SDL_DOUBLEBUF ;
+	if (full_screen)
+		sdl_flags |= SDL_FULLSCREEN ;
+	sdl_flags |= hardware_scr ? SDL_HWSURFACE : SDL_SWSURFACE ;
+	screen = SDL_SetVideoMode(width, height,
+		(enable_16bits || enable_2xscale) ? 16 : 8, sdl_flags) ;
+	mode_ok = screen != NULL ;
 #endif
 
 	if (enable_2xscale)
@@ -2418,32 +2433,47 @@ void gr_init(int width, int height)
 		height /= 2;
 	}
 
-	if (!screen)
-	{
-		gr_con_printf ("Modo grafico %dx%d no disponible: %s\n",
-				scr_width, scr_height, SDL_GetError()) ;
+	if (!mode_ok)
+		gr_error("Modo grafico %dx%d no disponible: %s\n", width, height, SDL_GetError()) ;
 
-		do_exit(1);
-	}
-
-#ifdef TARGET_MAC
-	fprintf (stderr, "[GRAPH] game %dx%d  window %dx%d %dbpp mask R=%08X G=%08X B=%08X  scale %dx\n",
-		width, height, screen->w, screen->h, screen->format->BitsPerPixel,
-		(unsigned) screen->format->Rmask,
-		(unsigned) screen->format->Gmask,
-		(unsigned) screen->format->Bmask,
-		screen->w / (width ? width : 1)) ;
+#if SDL_MAJOR_VERSION < 2
+	if (enable_16bits && screen->format->BytesPerPixel != 2)
+		gr_error("Profundidad de color de 16 bits no soportada") ;
 #endif
+
+	if (icono && (icono->depth == 8 || icono->depth == 16))
+	{
+		if (icono->depth == 8)
+			ico = SDL_CreateRGBSurfaceFrom(icono->data, icono->width, icono->height,
+				8, icono->pitch, 0, 0, 0, 0) ;
+		else
+			ico = SDL_CreateRGBSurfaceFrom(icono->data, icono->width, icono->height,
+				16, icono->pitch, 0xF800, 0x07E0, 0x001F, 0) ;
+		if (ico)
+		{
+#if SDL_MAJOR_VERSION >= 2
+			if (ico->format->palette)
+			{
+				SDL_Color colors[256] ;
+				memcpy(colors, palette, sizeof(colors)) ;
+				for (n = 0 ; n < 256 ; n++)
+					colors[n].a = SDL_ALPHA_OPAQUE ;
+				SDL_SetPaletteColors(ico->format->palette, colors, 0, 256) ;
+			}
+			SDL_SetColorKey(ico, SDL_TRUE, SDL_MapRGB(ico->format, 0, 0, 0)) ;
+			SDL_SetWindowIcon(window, ico) ;
+#else
+			if (ico->format->palette)
+				SDL_SetPalette(ico, SDL_LOGPAL, palette, 0, 256) ;
+			SDL_SetColorKey(ico, SDL_SRCCOLORKEY, SDL_MapRGB(ico->format, 0, 0, 0)) ;
+			SDL_WM_SetIcon(ico, NULL) ;
+#endif
+			SDL_FreeSurface(ico) ;
+		}
+	}
 
 	if (enable_16bits)
 	{
-#ifndef TARGET_MAC
-		if (screen->format->BytesPerPixel != 2)
-		{
-			printf ("Profundidad de color de 16 bits no soportada\n") ;
-			do_exit(1) ;
-		}
-#endif
 		for (n = 0 ; n < 65536 ; n++)
 		{
 			colorghost[n] = 
@@ -2473,8 +2503,11 @@ void gr_init(int width, int height)
 			screen->format->Gmask,
 			screen->format->Bmask) ;
 	}
+
+#if SDL_MAJOR_VERSION < 2
 	if (report_graphics && (screen->flags & SDL_DOUBLEBUF))
 		gr_con_printf ("[GRAPH] Doble buffer activo\n") ;
+#endif
 	fflush(stdout) ;
 
 	SDL_ShowCursor (0) ;
