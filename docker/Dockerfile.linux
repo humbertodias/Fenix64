@@ -35,7 +35,7 @@ RUN echo "fenix-linux ${TARGETPLATFORM}" \
 
 COPY linux-deps.sh config.guess config.sub /tmp/
 RUN bash /tmp/linux-deps.sh && rm -f /tmp/linux-deps.sh
-# linuxdeploy AppImage: extract at image build so CI/Docker need no FUSE.
+# Extract without FUSE and allow the non-root build user to traverse the AppDir.
 RUN curl -fL --retry 5 --retry-all-errors \
       -o /tmp/linuxdeploy.AppImage \
       https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage \
@@ -43,6 +43,8 @@ RUN curl -fL --retry 5 --retry-all-errors \
     && cd /opt \
     && /tmp/linuxdeploy.AppImage --appimage-extract \
     && mv squashfs-root linuxdeploy \
+    && chmod -R a+rX linuxdeploy \
+    && su -s /bin/sh nobody -c '/opt/linuxdeploy/AppRun --version && /opt/linuxdeploy/usr/bin/patchelf --version' \
     && rm -f /tmp/linuxdeploy.AppImage
 ENV LINUXDEPLOY=/opt/linuxdeploy/AppRun \
     PATCHELF=/opt/linuxdeploy/usr/bin/patchelf
