@@ -447,7 +447,7 @@ int fbm_save_to (GRAPH * map, file * fp, int with_palette)
 	Uint32				n;
 	int                 h;
 	static char			color_palette[768];
-    char                * data_copy = NULL;
+    Uint16                * data_copy = NULL;
     char                * data = NULL;
     SDL_Color           * gpal = NULL;
 
@@ -573,7 +573,7 @@ int fbm_save_to (GRAPH * map, file * fp, int with_palette)
 
 	if (map->depth == 16)
 	{
-		data_copy = (Uint16 *)malloc(size);
+		data_copy = malloc(size);
 
 		if (data_copy == NULL)
 		{
@@ -592,7 +592,7 @@ int fbm_save_to (GRAPH * map, file * fp, int with_palette)
     		memcpy (data_copy, data, size);
     		if (scr_initialized) gr_convert16_ScreenTo565(data_copy, size/2);
 			ARRANGE_WORDS (data_copy, size/2);
-    		data = data_copy ;
+    		data = (char *)data_copy ;
 	    }
 
     	if (file_write(fp, data, size) != size)
@@ -712,4 +712,3 @@ Uint32 fbm_size (GRAPH * graph, int with_header, int with_palette)
 
 	return result + size;
 }
-
