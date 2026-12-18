@@ -41,6 +41,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include "console_utf8.h"
 #include <SDL_version.h>
 #if SDL_MAJOR_VERSION >= 2
 #define SDL_MAIN_HANDLED
@@ -49,6 +50,7 @@
 #include "fxi.h"
 #include "font.h"
 #include "dcb.h"
+
 
 /*
  *  GLOBAL VARIABLES
@@ -126,7 +128,7 @@ int main (int argc, char **argv)
 	sdl_flags |= SDL_INIT_CDROM ;
 #endif
 	if (SDL_Init(sdl_flags) < 0) {
-		printf ("SDL Init Error: %s\n", SDL_GetError()) ;
+		console_printf ("SDL Init Error: %s\n", SDL_GetError()) ;
 		do_exit(1) ;
 	}
 

@@ -15,4 +15,5 @@ if DO_FPG
 endif
 
 
+EXTRA_DIST = include/console_utf8.h
 SUBDIRS = $(t_fxc) $(t_fxi) $(t_map) $(t_fpg)

@@ -327,6 +327,7 @@ top_srcdir = @top_srcdir@
 @DO_FXI_TRUE@t_fxi = fxi
 @DO_MAP_TRUE@t_map = map
 @DO_FPG_TRUE@t_fpg = fpg
+EXTRA_DIST = include/console_utf8.h
 SUBDIRS = $(t_fxc) $(t_fxi) $(t_map) $(t_fpg)
 all: all-recursive
 

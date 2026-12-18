@@ -28,6 +28,8 @@
 #include <zlib.h>
 #include <png.h>
 
+#include "../include/console_utf8.h"
+
 #define MAXPATH  1024
 #define MAXFILES  256
 #define MAXPARAMS  64
@@ -104,9 +106,9 @@ void fatal_error (char * fmt, ...)
 {
 	va_list ap ;
 	va_start (ap, fmt) ;
-	vfprintf (stderr, fmt, ap) ;
+	console_vfprintf (stderr, fmt, ap) ;
 	va_end (ap) ;
-	printf ("\n") ;
+	console_printf ("\n") ;
 	exit (1) ;
 }
 
@@ -464,7 +466,7 @@ void fpg_list (const char * filename)
 	file = fpg_open (filename, &is_16bits) ;
 	if (!file)
 	{
-		printf ("\n") ;
+		console_printf ("\n") ;
 		return ;
 	}
 
@@ -472,7 +474,7 @@ void fpg_list (const char * filename)
 
 	if (!is_16bits) gzseek (file, PALETTE_SIZE, SEEK_CUR) ;
 
-	printf ("# Contenido del fichero %s (%d bits):\n\n",
+	console_printf ("# Contenido del fichero %s (%d bits):\n\n",
 			filename, is_16bits ? 16 : 8) ;
 
 	while (!gzeof(file))
@@ -498,7 +500,7 @@ void fpg_list (const char * filename)
 			strcpy (name, buffer) ;
 		}
 
-		printf ("%3d: %-14s %-32s # %4dx%-4d bitmap\n",
+		console_printf ("%3d: %-14s %-32s # %4dx%-4d bitmap\n",
 			map.code, fname, name, map.width, map.height) ;
 		if (map.n_flags & F_NCPOINTS)
 		{
@@ -508,7 +510,7 @@ void fpg_list (const char * filename)
 				gzread (file, &y, 2) ;
 				if (x == 65535 && y == 65535) continue ;
 				if (show_cpoints)
-					printf ("     CPOINT %d: %d, %d\n", n, x, y) ;
+					console_printf ("     CPOINT %d: %d, %d\n", n, x, y) ;
 			}
 		}
 
@@ -521,24 +523,24 @@ void fpg_list (const char * filename)
 			gzread (file, &y, 2) ;
 			if (show_cpoints)
 			{
-				printf ("     FRAMES: %d\n", frames) ;
-				printf ("     SPEED: %d\n", y) ;
-				printf ("     SCRIPT: ") ;
+				console_printf ("     FRAMES: %d\n", frames) ;
+				console_printf ("     SPEED: %d\n", y) ;
+				console_printf ("     SCRIPT: ") ;
 			}
 			for (n = 0 ; n < x ; n++)
 			{
 				gzread (file, &y, 2) ;
 				if (show_cpoints) {
-					if (n > 0) printf (", ") ;
-					printf ("%d", y) ;
+					if (n > 0) console_printf (", ") ;
+					console_printf ("%d", y) ;
 				}
 			}
-			if (show_cpoints) printf ("\n") ;
+			if (show_cpoints) console_printf ("\n") ;
 		}
 
 		gzseek (file, (is_16bits ? 2:1) * frames * map.width * map.height, SEEK_CUR) ;
 	}
-	printf ("\n") ;
+	console_printf ("\n") ;
 	gzclose (file) ;
 }
 
@@ -688,7 +690,7 @@ void fpg_process(const char * filename, int * nfile)
 		}
 		*nfile = n_files ;
 		if (n_maps == 0 && action == AC_ADD)
-			printf ("Aviso: el fichero FPG se creará vacío\n") ;
+			console_printf ("Aviso: el fichero FPG se creará vacío\n") ;
 	}
 
 	/* Recupera la paleta de colores */
@@ -720,7 +722,7 @@ void fpg_process(const char * filename, int * nfile)
 			fwrite (palette, 1, PALETTE_SIZE, ofile2) ;
 			fclose (ofile2) ;
 
-			printf ("%s -> %s\n", filename, fname2) ;
+			console_printf ("%s -> %s\n", filename, fname2) ;
 			gzclose (file) ;
 			return ;
 		}
@@ -761,7 +763,7 @@ void fpg_process(const char * filename, int * nfile)
 
 	/* Gráficos incluídos */
 
-	printf ("%s:\n\n", filename) ;
+	console_printf ("%s:\n\n", filename) ;
 
 mainloop:
 	if (action != AC_CREATE)
@@ -871,7 +873,7 @@ mainloop:
 				}
 				gzclose (omap) ;
 
-				printf ("  %03d: %-32s -> %s\n",
+				console_printf ("  %03d: %-32s -> %s\n",
 						map.code, map.name, fname2) ;
 				goto mainloop ;
 			}
@@ -908,7 +910,7 @@ mainloop:
 			}
 			else
 				gzseek (file, (is_16bits?2:1)*map.width*map.height, SEEK_CUR) ;
-			printf ("  %03d: %-32s ELIMINADO\n", map.code, name) ;
+			console_printf ("  %03d: %-32s ELIMINADO\n", map.code, name) ;
 			continue ;
 		}
 		else 	status[map.code] = ST_PRESENT ;
@@ -996,7 +998,7 @@ mainloop:
 				free (ptr) ;
 			}
 
-			printf ("  %03d: %-32s CONVERTIDO\n", map.code, map.name) ;
+			console_printf ("  %03d: %-32s CONVERTIDO\n", map.code, map.name) ;
 		}
 		if (gzwrite (ofile, buffer, len) < len)
 		{
@@ -1043,12 +1045,12 @@ mainloop:
 			}
 			len = map.width * map.height * bitmap->frames * (is_16bits ? 2:1) ;
 			gzwrite (ofile, bitmap->data, len) ;
-			printf ("  %03d: %-32s AÑADIDO\n", map.code, map.name) ;
+			console_printf ("  %03d: %-32s AÑADIDO\n", map.code, map.name) ;
 		}
 		*nfile = n_files ;
 	}
 
-	printf ("\n") ;
+	console_printf ("\n") ;
 	gzclose (ofile) ;
 	gzclose (file) ;
 
@@ -1066,10 +1068,10 @@ mainloop:
 
 void help ()
 {
-	printf ("FPG Utility - Copyright (C) 1999 José Luis Cebrián Pagüe\n"
+	console_printf ("FPG Utility - Copyright (C) 1999 José Luis Cebrián Pagüe\n"
 		"This utility comes with ABSOLUTELY NO WARRANTY; fpg -h for details\n\n") ;
 
-	printf ("Uso: fpg [opción] fichero [gráfico ...]\n"
+	console_printf ("Uso: fpg [opción] fichero [gráfico ...]\n"
 		"\n"
 		"    -l      Describe el FPG (opción por defecto): -v más extenso\n"
 		"    -n      Crea un nuevo FPG, opcionalmente añadiendo MAPs\n"

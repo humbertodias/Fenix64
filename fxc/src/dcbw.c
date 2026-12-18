@@ -21,6 +21,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "console_utf8.h"
 #include "fxc.h"
 #include "dcb.h"
 
@@ -175,7 +176,7 @@ int dcb_save (const char * filename, int options)
 
 	if (!fp)
 	{
-		fprintf (stdout, "Error: imposible abrir %s\n", filename) ;
+		console_fprintf (stdout, "Error: imposible abrir %s\n", filename) ;
 		return 0 ;
 	}
 
@@ -398,7 +399,7 @@ int dcb_save (const char * filename, int options)
                                 break ;
 		}
 		dcb.file[n].SFile = file_pos(fp) - dcb.file[n].OFile ;
-                printf ("File added: %32s (%10d bytes)\n", 
+                console_printf ("File added: %32s (%10d bytes)\n",
                         dcb.file[n].Name, dcb.file[n].SFile) ;
 
 		file_close (fp_r) ;
@@ -413,29 +414,29 @@ int dcb_save (const char * filename, int options)
 
 	/* 6. Mostrar estadísticas */
 
-	printf ("\nFichero %s grabado (%ld bytes):\n\n", filename, offset) ;
-	printf ("          Procesos:   %8d procesos\n", dcb.NProcs) ;
-	printf ("    Datos globales:   %8d bytes \n", dcb.SGlobal) ;
-	printf ("     Datos locales:   %8d bytes\n", dcb.SLocal) ;
-	printf ("    Datos privados:   %8d bytes\n", SPrivate) ;
-	printf ("            Código:   %8d bytes\n", SCode) ;
+	console_printf ("\nFichero %s grabado (%ld bytes):\n\n", filename, offset) ;
+	console_printf ("          Procesos:   %8d procesos\n", dcb.NProcs) ;
+	console_printf ("    Datos globales:   %8d bytes \n", dcb.SGlobal) ;
+	console_printf ("     Datos locales:   %8d bytes\n", dcb.SLocal) ;
+	console_printf ("    Datos privados:   %8d bytes\n", SPrivate) ;
+	console_printf ("            Código:   %8d bytes\n", SCode) ;
 
 	if (options & DCB_DEBUG)
 	{
-	printf ("Variables globales:   %8d variables \n", dcb.NGloVars) ;
-	printf (" Variables locales:   %8d variables \n", dcb.NLocVars) ;
-	printf ("Variables privadas:   %8d variables\n", NPriVars) ;
-	printf ("   Identificadores:   %8d identificadores\n", dcb.NID) ;
-	printf ("       Estructuras:   %8d estructuras\n", dcb.NVarSpaces) ;
+	console_printf ("Variables globales:   %8d variables \n", dcb.NGloVars) ;
+	console_printf (" Variables locales:   %8d variables \n", dcb.NLocVars) ;
+	console_printf ("Variables privadas:   %8d variables\n", NPriVars) ;
+	console_printf ("   Identificadores:   %8d identificadores\n", dcb.NID) ;
+	console_printf ("       Estructuras:   %8d estructuras\n", dcb.NVarSpaces) ;
 	}
 
-	printf ("           Cadenas:   %8d cadenas  (%d bytes)\n", dcb.NStrings, dcb.SText) ;
+	console_printf ("           Cadenas:   %8d cadenas  (%d bytes)\n", dcb.NStrings, dcb.SText) ;
 
 	if (dcb.NFiles)
 	{
-	printf ("          Ficheros:   %8d ficheros (%ld bytes)\n", dcb.NFiles, offset - dcb.OFilesTab) ;
+	console_printf ("          Ficheros:   %8d ficheros (%ld bytes)\n", dcb.NFiles, offset - dcb.OFilesTab) ;
 	}
 
-	printf ("\n") ;
+	console_printf ("\n") ;
 	return 1 ;
 }

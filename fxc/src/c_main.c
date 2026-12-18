@@ -28,6 +28,7 @@
 
 #include <fnx_loadlib.h>
 
+#include "console_utf8.h"
 #include "fxc.h"
 #include "messages.c"
 
@@ -267,7 +268,7 @@ void compile_error (const char *fmt, ...)
 	vsprintf(text, fmt, ap);
 	va_end(ap);
 
-	fprintf (stdout, MSG_COMPILE_ERROR, files[current_file], line_count, text) ;
+	console_fprintf (stdout, MSG_COMPILE_ERROR, files[current_file], line_count, text) ;
 	token_dump () ;
 	exit (2) ;
 }
@@ -564,7 +565,7 @@ void compile_process ()
 #ifdef DEBUG
 	if (debug)
 	{
-		printf ("\n\n---------- Process %d (%s)\n\n---- Private variables\n",
+		console_printf ("\n\n---------- Process %d (%s)\n\n---- Private variables\n",
 				proc->typeid, identifier_name(code)) ;
 		varspace_dump (proc->privars, 0) ;
 		//segment_dump  (proc->pridata) ;
@@ -672,12 +673,12 @@ void compile_program ()
 #ifdef DEBUG
 	if (global.count && debug)
 	{
-		printf ("\n---- Global variables\n\n") ;
+		console_printf ("\n---- Global variables\n\n") ;
 		varspace_dump (&global, 0) ;
 	}
 	if (local.count && debug)
 	{
-		printf ("\n---- Local variables\n\n") ;
+		console_printf ("\n---- Local variables\n\n") ;
 		varspace_dump (&local, 0) ;
 		//segment_dump (localdata) ;
 	}
@@ -689,9 +690,9 @@ void compile_program ()
 #ifdef DEBUG
 	if (debug)
 	{
-		printf ("\n----- Main procedure\n\n") ;
+		console_printf ("\n----- Main procedure\n\n") ;
 		codeblock_dump (&mainproc->code) ;
-		printf ("\n") ;
+		console_printf ("\n") ;
 	}
 #endif
 	program_postprocess() ;

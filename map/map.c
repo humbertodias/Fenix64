@@ -43,6 +43,8 @@
 #include <png.h>
 #include <gif_lib.h>
 
+#include "../include/console_utf8.h"
+
 typedef unsigned int	Uint32 ;
 typedef signed   int	Sint32 ;
 typedef unsigned short	Uint16 ;
@@ -80,8 +82,8 @@ void fatal_error (char * fmt, ...)
 	va_list ap ;
 	fflush (stdout) ;
 	va_start (ap, fmt) ;
-	vfprintf (stderr, fmt, ap) ;
-	fprintf (stderr, "\n") ;
+	console_vfprintf (stderr, fmt, ap) ;
+	console_fprintf (stderr, "\n") ;
 	va_end (ap) ;
 	exit (1) ;
 }
@@ -113,10 +115,10 @@ void set_extension (const char * filename, const char * ext, char * buffer)
 
 void help ()
 {
-	printf ("MAP Utility v0.75\nCopyright (C) 1999 José Luis Cebrián Pagüe\nCopyright (C) 2002 Fenix Team\n"
+	console_printf ("MAP Utility v0.75\nCopyright (C) 1999 José Luis Cebrián Pagüe\nCopyright (C) 2002 Fenix Team\n"
 		"This utility comes with ABSOLUTELY NO WARRANTY; map -h for details\n\n") ;
 
-	printf ("Usage: map [option] file \n"
+	console_printf ("Usage: map [option] file \n"
 		"\n"
 		"    -l      Describes MAP file (default option)\n"
 		"    -p      Extract palette file (.PAL) from the graphic\n"
@@ -203,7 +205,7 @@ void save_map (const char * filename, MAP * map)
 	if (map->depth == 16) len *= 2 ;
 	gzwrite (file, map->data, len) ;
 	gzclose (file) ;
-	printf (" => %s\n", filename) ;
+	console_printf (" => %s\n", filename) ;
 }
 
 MAP * load_gif (const char * filename)
@@ -292,7 +294,7 @@ MAP * load_gif (const char * filename)
 					(((int)ext->Bytes[2] << 8) + ext->Bytes[1]) ;
 			}
 			else
-				printf ("Unknown function 0x%02X at frame %d\n", ext->Function, x) ;
+				console_printf ("Unknown function 0x%02X at frame %d\n", ext->Function, x) ;
 		}
 
 		map->palette[bg*3  ] = map->palette[0] ;
@@ -513,7 +515,7 @@ void save_png (const char * filename, MAP * map)
     free ( rowpointers ) ;
     fclose (file);
 
-	printf (" => %s\n", filename) ;
+	console_printf (" => %s\n", filename) ;
 }
 
 int png_code = 1 ;
@@ -797,7 +799,7 @@ void save_pal (const char * filename, char * palette)
 	fwrite (PAL_MAGIC, 8, 1, file) ;
 	fwrite (palette, PALETTE_SIZE, 1, file) ;
 	fclose (file) ;
-	printf (" => %s\n", filename) ;
+	console_printf (" => %s\n", filename) ;
 }
 
 char * load_pal (const char * filename)
@@ -831,26 +833,26 @@ void list_map (const char * filename, MAP * map, int verbose)
 	buffer[31] = 0 ;
 	if (buffer[0]) sprintf (name, "\"%s\" ", buffer) ;
 
-	printf ("%s: %s%dx%d pixels (%d bits)", filename, name,
+	console_printf ("%s: %s%dx%d pixels (%d bits)", filename, name,
 		map->header.width, map->header.height, map->depth) ;
 	if (verbose)
 	{
-		printf ("\n") ;
+		console_printf ("\n") ;
 		for (i = 0 ; i < (map->n_flags & F_NCPOINTS) ; i++)
 		{
 			if (map->cpoints[2*i] == -1 && map->cpoints[2*i+1] == -1)
 				continue ;
-			if (i == 0) printf ("    centro: ") ;
-			else        printf ("    pto%3d: ", i) ;
-			printf ("%3d,%-3d\n", map->cpoints[2*i], map->cpoints[2*i+1]) ;
+			if (i == 0) console_printf ("    centro: ") ;
+			else        console_printf ("    pto%3d: ", i) ;
+			console_printf ("%3d,%-3d\n", map->cpoints[2*i], map->cpoints[2*i+1]) ;
 		}
 		if (map->n_flags & F_ANIMATION)
 		{
-			printf ("   %d frames (%dms): ", map->frames,
+			console_printf ("   %d frames (%dms): ", map->frames,
 				map->animation_speed) ;
 			for (i = 0 ; i < map->animation_length ; i++)
-				printf ("%3d", map->animation[i]) ;
-			printf ("\n") ;
+				console_printf ("%3d", map->animation[i]) ;
+			console_printf ("\n") ;
 		}
 	}
 }
@@ -896,7 +898,7 @@ void parse_rgbrange (char * text, Uint16 * range)
  		range[4] = range[1] ;
  		range[5] = range[2] ;
  	}
- 	printf ("Rango de color: #%02X%02X%02X - #%02X%02X%02X\n",
+	console_printf ("Rango de color: #%02X%02X%02X - #%02X%02X%02X\n",
  		range[0], range[1], range[2], range[3], range[4], range[5]) ;
 }
 

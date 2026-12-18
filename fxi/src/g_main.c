@@ -52,6 +52,7 @@
 #include "Be_compat/be_compat.h"
 #endif
 
+#include "console_utf8.h"
 #include "fxi.h"
 #include "dcb.h"
 
@@ -2581,9 +2582,9 @@ void gr_error (const char *fmt, ...)
 	if(full_screen == 0)
 		be_alert(text) ;
 	else
-		fprintf (stderr, "%s\n", text) ;	
+		console_fprintf (stderr, "%s\n", text) ;
 #else 
-	fprintf (stderr, "%s\n", text) ;
+	console_fprintf (stderr, "%s\n", text) ;
 #endif
 	do_exit (1) ;
 }

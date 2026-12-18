@@ -28,6 +28,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "console_utf8.h"
 #include "fxc.h"
 
 #define VERSION "FXC 0.83 (" __DATE__ " " __TIME__ ")"
@@ -56,7 +57,7 @@ int load_file (char * filename)
 
 	if (!fp)
 	{
-		fprintf (stdout, MSG_FILE_NOT_FOUND "\n", filename) ;
+		console_fprintf (stdout, MSG_FILE_NOT_FOUND "\n", filename) ;
 		exit (1) ;
 	}
 
@@ -65,18 +66,18 @@ int load_file (char * filename)
 	source = (char *) malloc(size+1) ;
 	if (!source)
 	{
-		fprintf (stdout, MSG_FILE_TOO_BIG "\n", filename) ;
+		console_fprintf (stdout, MSG_FILE_TOO_BIG "\n", filename) ;
 		exit (1) ;
 	}
 	if (size == 0)
 	{
-		fprintf (stdout, MSG_FILE_EMPTY "\n", filename) ;
+		console_fprintf (stdout, MSG_FILE_EMPTY "\n", filename) ;
 		exit (1) ;
 	}
 
 	if (!file_read (fp, source, size))
 	{
-		fprintf (stdout, MSG_READ_ERROR "\n", filename) ;
+		console_fprintf (stdout, MSG_READ_ERROR "\n", filename) ;
 		exit (1) ;
 	}
 	source[size] = 0 ;
@@ -98,8 +99,8 @@ int main (int argc, char **argv)
 	char dcbname[256] ;
 	int i, j ;
  
-	printf (VERSION " - Copyright (C) 1999 José Luis Cebrián Pagüe\n") ;
-	printf ("Fenix comes with ABSOLUTELY NO WARRANTY; see COPYING for details\n\n") ;
+	console_printf (VERSION " - Copyright (C) 1999 José Luis Cebrián Pagüe\n") ;
+	console_printf ("Fenix comes with ABSOLUTELY NO WARRANTY; see COPYING for details\n\n") ;
 
 	for (i = 1 ; i < argc ; i++)
 	{
@@ -133,7 +134,7 @@ int main (int argc, char **argv)
 					{
 						if (i == argc-1)
 						{
-							printf (MSG_DIRECTORY_MISSING "\n") ;
+							console_printf (MSG_DIRECTORY_MISSING "\n") ;
 							exit (1) ;
 						}
 						file_addp (argv[i+1]);
@@ -150,7 +151,7 @@ int main (int argc, char **argv)
 		{
 			if (filename)
 			{
-				printf (MSG_TOO_MANY_FILES "\n") ;
+				console_printf (MSG_TOO_MANY_FILES "\n") ;
 				return 0 ;
 			}
 			filename = argv[i] ;
@@ -158,7 +159,7 @@ int main (int argc, char **argv)
 	}
 	if (!filename)
 	{
-		printf (MSG_USING
+		console_printf (MSG_USING
 #ifdef DEBUG
 			MSG_OPTION_D
 #endif

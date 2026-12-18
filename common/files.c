@@ -27,6 +27,7 @@
 #include <assert.h>
 #endif
 
+#include "console_utf8.h"
 #include "files.h"
 
 char * possible_paths[32] =
@@ -340,7 +341,7 @@ int file_size (file * fp)
 		return x_file[fp->n].size ;
 	if (fp->type == F_GZFILE)
 	{
-		fprintf (stderr, "file_size: inválida en ficheros comprimidos\n") ;
+		console_fprintf (stderr, "file_size: inválida en ficheros comprimidos\n") ;
 		return 0 ;
 	}
 
