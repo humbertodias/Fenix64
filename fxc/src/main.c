@@ -90,6 +90,8 @@ extern int full_screen, double_buffer ;
 
 int dcb_options = 0 ;
 
+/* SDL 1.2 supplies -Dmain=SDL_main on MinGW. FXC uses the console entry point. */
+#undef main
 int main (int argc, char **argv)
 {
 	char * filename = 0 ;

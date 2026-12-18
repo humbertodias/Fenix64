@@ -147,7 +147,7 @@ docker run --platform "${DOCKER_PLATFORM}" --rm \
         MAKE_ARGS=(
           "SDL_LIBS=${sdl_libs}"
           "fxi_LDADD=\$(SDL_MIXER_LIBS) \$(SDL_LIBS) ${png_z}"
-          "fxc_LDADD=\$(SDL_LIBS) -Wl,-Bstatic -lz -Wl,-Bdynamic"
+          "fxc_LDADD=-Wl,-Bstatic -lz -Wl,-Bdynamic"
           "map_LDADD=${png_z}"
           "fpg_LDADD=${png_z}"
         )

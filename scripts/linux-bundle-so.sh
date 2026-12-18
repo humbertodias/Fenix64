@@ -107,7 +107,7 @@ for f in "$DEST"/libSDL_mixer*.so* "$DEST"/libSDL-1.2*.so*; do
   esac
 done
 if [[ "$has_sdl" -eq 0 ]]; then
-  echo "bundled linux-shared without libSDL-1.2; fxc/fxi will fail at runtime" >&2
+  echo "bundled linux-shared without libSDL-1.2; fxi will fail at runtime" >&2
   ls -l "$DEST" >&2
   exit 1
 fi
