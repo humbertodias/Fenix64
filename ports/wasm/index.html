@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fenix64 · WebAssembly</title>
+<style>
+body{background:#11141c;color:#f5f3ef;font:16px system-ui;margin:5vh auto;width:min(92%,800px)}
+header,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between}
+small{color:#ffab79;letter-spacing:.15em}
+canvas{display:block;background:#06070a;width:100%;image-rendering:pixelated;outline:none}
+#screen:fullscreen{display:grid;place-items:center;background:black;container-type:size}
+#screen:fullscreen canvas{width:min(100cqw,calc(100cqh * var(--ratio)));height:auto}
+button:disabled{opacity:.5;cursor:default}
+nav{margin:20px 0}
+button,a{color:inherit;font:inherit;border:none;border-radius:7px;background:#303644;padding:10px 15px;text-decoration:none;cursor:pointer}
+button:first-child{background:#ffab79;color:#11141c;font-weight:bold}
+button:hover,a:hover{filter:brightness(1.2)}
+p{color:#bbc4d5}
+input[type=checkbox]{accent-color:#ffab79}
+.compat:not([hidden]){display:block;margin-bottom:16px;cursor:pointer}
+dialog{width:min(80vw,460px);background:#1e2330;color:inherit;border:1px solid #434b60;border-radius:12px;padding:24px}
+dialog::backdrop{background:#06070acc}
+select{display:block;width:100%;margin:16px 0;padding:10px;font:inherit;background:#11141c;color:inherit;border:1px solid #626d87;border-radius:6px}
+</style>
+<header><h1>Fenix64</h1><small>WEBASSEMBLY</small></header>
+<div id="screen"><canvas id="canvas" width="320" height="200" tabindex="0"></canvas></div>
+<nav>
+<button id="demo">Run demo</button>
+<button onclick="files.click()">Open files</button>
+<button onclick="folder.click()">Open game folder</button>
+<button id="fullscreen" disabled title="Press Esc to exit fullscreen">Fullscreen</button>
+<a href="./">Restart</a>
+</nav>
+<label class="compat"><input type="checkbox" id="gp2x"> Enable GP2X compatibility (DCB v2)</label>
+<label class="compat"><input type="checkbox" id="startFullscreen"> Start in fullscreen</label>
+<dialog id="chooser" aria-labelledby="choiceLabel">
+  <form method="dialog">
+    <label id="choiceLabel" for="gamePath">Choose a DCB to run</label>
+    <select id="gamePath" autofocus></select>
+    <label class="compat"><input type="checkbox" id="choiceGp2x"> Enable GP2X compatibility (DCB v2)</label>
+    <label class="compat"><input type="checkbox" id="choiceFullscreen"> Start in fullscreen</label>
+    <div>
+      <button value="run">Run game</button>
+      <button value="cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+<input hidden multiple type="file" id="files">
+<input hidden webkitdirectory type="file" id="folder">
+<p id="info">Choose a game folder or drop the DCB file and game assets onto this page.</p>
+<script>
+const info = document.querySelector('#info');
+const gameScreen = document.querySelector('#screen');
+const fullscreenButton = document.querySelector('#fullscreen');
+const gameCanvas = document.querySelector('#canvas');
+function updateRatio() {
+  gameScreen.style.setProperty('--ratio', gameCanvas.width / gameCanvas.height);
+}
+new MutationObserver(updateRatio).observe(gameCanvas, {attributeFilter: ['width', 'height']});
+fullscreenButton.hidden = !document.fullscreenEnabled;
+const startFull = document.querySelector('#startFullscreen');
+const choiceFull = document.querySelector('#choiceFullscreen');
+for (const option of [startFull, choiceFull]) option.parentElement.hidden = !document.fullscreenEnabled;
+async function enterFullscreen() {
+  updateRatio();
+  try {
+    await gameScreen.requestFullscreen();
+    gameCanvas.focus();
+    return true;
+  } catch {
+    info.textContent = 'Could not enter fullscreen. Check your browser permissions.';
+  }
+  return false;
+}
+fullscreenButton.onclick = enterFullscreen;
+gameScreen.addEventListener('fullscreenchange', () => gameCanvas.focus());
+const gp2xMode = document.querySelector('#gp2x');
+const choiceMode = document.querySelector('#choiceGp2x');
+const chooser = document.querySelector('#chooser');
+const gamePath = document.querySelector('#gamePath');
+let ready, running = false;
+const loaded = new Promise(resolve => ready = resolve);
+var Module = {
+  thisProgram: 'fxi',
+  canvas: gameCanvas, noInitialRun: true,
+  onRuntimeInitialized: ready,
+  onAbort: reason => info.textContent = String(reason),
+  onExit: () => info.textContent = 'Game closed. Select Restart to play again.',
+  printErr: message => { console.error(message); info.textContent = message; }
+};
+
+async function launchGame(entries) {
+  if (running || chooser.open) return;
+  const games = entries.filter(([path]) => /\.dcb$/i.test(path));
+  if (!games.length) {
+    info.textContent = 'No DCB found. Choose a folder or files that include a DCB.';
+    return;
+  }
+  let selected = games[0][0];
+  // File pickers can consume the user gesture required by requestFullscreen.
+  if (games.length > 1 || (startFull.checked && !navigator.userActivation?.isActive)) {
+    games.sort(([a], [b]) => a.localeCompare(b));
+    gamePath.replaceChildren(...games.map(([path]) => new Option(path, path)));
+    chooser.returnValue = '';
+    choiceMode.checked = gp2xMode.checked;
+    choiceFull.checked = startFull.checked;
+    chooser.showModal();
+    await new Promise(resolve => chooser.addEventListener('close', resolve, {once: true}));
+    if (chooser.returnValue !== 'run') return;
+    selected = gamePath.value;
+    gp2xMode.checked = choiceMode.checked;
+    startFull.checked = choiceFull.checked;
+  }
+  running = true;
+  gp2xMode.disabled = true;
+  startFull.disabled = true;
+  info.textContent = 'Loading…';
+  try {
+    const blocked = startFull.checked && !(await enterFullscreen());
+    await loaded;
+    const fs = Module.FS;
+    fs.mkdir('/game');
+    for (const [path, file] of entries) {
+      if (path.split('/').some(part => !part || part === '..' || part === '.'))
+        throw Error('Invalid file path');
+      const dest = '/game/' + path;
+      fs.mkdirTree(dest.slice(0, dest.lastIndexOf('/')));
+      fs.writeFile(dest, new Uint8Array(await file.arrayBuffer()));
+    }
+    const parts = selected.split('/');
+    const name = parts.pop();
+    fs.chdir('/game/' + parts.join('/'));
+    info.textContent = blocked ? selected + ' · Select Fullscreen to try again.' : selected;
+    fullscreenButton.disabled = false;
+    Module.canvas.focus();
+    Module.callMain(gp2xMode.checked ? ['-gp2x', name] : [name]);
+  } catch (error) {
+    if (document.fullscreenElement === gameScreen) document.exitFullscreen();
+    info.textContent = error + ' · Select Restart to try again.';
+    console.error(error);
+  }
+}
+
+demo.onclick = () => launchGame(['test.dcb','test.fpg','game.s3m'].map(name => [name, {
+  async arrayBuffer() {
+    const response = await fetch(name);
+    if (!response.ok) throw Error('Could not load ' + name);
+    return response.arrayBuffer();
+  }
+}]));
+files.onchange = folder.onchange = event => {
+  const entries = Array.from(event.target.files, file => [file.webkitRelativePath || file.name, file]);
+  event.target.value = '';
+  launchGame(entries);
+};
+window.ondragover = event => event.preventDefault();
+window.ondrop = event => {
+  event.preventDefault();
+  launchGame(Array.from(event.dataTransfer.files, file => [file.name, file]));
+};
+</script>
+<script src="fxi.js"></script>
+</html>

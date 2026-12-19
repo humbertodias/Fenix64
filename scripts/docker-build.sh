@@ -10,7 +10,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "${ROOT}"
 
-USAGE="usage: $0 linux|windows [static|shared|shell]"
+USAGE="usage: $0 wasm | linux|windows [static|shared|shell]"
 
 if ! command -v docker >/dev/null 2>&1; then
   echo "Docker is required (https://docs.docker.com/get-docker/)." >&2
@@ -25,6 +25,12 @@ if [[ "${PLATFORM}" == *-* && -z "${SECOND}" ]]; then
 fi
 SECOND="${SECOND:-static}"
 case "${PLATFORM}" in
+  wasm)
+    [[ "$SECOND" == static ]] || { echo "$USAGE" >&2; exit 1; }
+    exec docker run --rm -v "$ROOT:/src" -w /src \
+      -v fenix64-emcache:/emsdk/upstream/emscripten/cache \
+      emscripten/emsdk:6.0.6 bash ports/wasm/build.sh
+    ;;
   linux|windows) ;;
   *)
     echo "${USAGE}" >&2

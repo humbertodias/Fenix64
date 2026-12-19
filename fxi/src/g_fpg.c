@@ -426,10 +426,10 @@ static int gr_read_lib (file * fp)
 		for (y = 0 ; y < gr->height ; y++)
 		{
 			Uint8 * ptr = (Uint8 *)gr->data + gr->pitch*y;
-			if (!file_read (fp, ptr, len))
+			if (file_read (fp, ptr, len) != len)
 			{
-				free (gr) ;
-				break ;
+				bitmap_destroy (gr) ;
+				return libid ;
 			}
 			if (bpp == 16) 
 			{

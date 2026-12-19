@@ -99,10 +99,27 @@ jobs:
           path: dist/macos-shared/
           if-no-files-found: error
 
+  wasm:
+    name: web-wasm32-static
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build web player
+        run: bash scripts/docker-build.sh wasm
+
+      - name: Upload web player
+        uses: actions/upload-artifact@v7
+        with:
+          name: fenix-web-wasm32-static
+          path: dist/web-wasm32-static/
+          if-no-files-found: error
+
   release:
     name: GitHub Release
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-    needs: [build, macos]
+    needs: [build, macos, wasm]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -144,6 +161,7 @@ jobs:
             - **shared** — dynamic SDL/png; Windows includes MinGW DLLs, macOS includes SDL2_mixer dylibs, Linux uses linuxdeploy then flattens `.so` files next to the binaries
             - **fenix-linux-*** — x86_64 ELF from `docker/Dockerfile.linux` (Ubuntu 22.04, SDL 1.2)
             - **fenix-windows-mingw-*** — x86_64 PE from `docker/Dockerfile.windows` (MinGW-w64, SDL 1.2 / png / zlib / gif / ogg / vorbis)
+            - **fenix-web-wasm32-static** — browser player and demo. Serve the extracted folder over HTTP.
             - **fenix-macos-*** — native Homebrew SDL2 and SDL2_mixer
 
             Linux and Windows CI images come from `docker/Dockerfile.linux` and `docker/Dockerfile.windows`.
