@@ -31,7 +31,7 @@
 #include "console_utf8.h"
 #include "fxc.h"
 
-#define VERSION "FXC 0.83 (" __DATE__ " " __TIME__ ")"
+#define VERSION "FXC 0.84.1 (" __DATE__ " " __TIME__ ")"
 
 #include "messages.c"
 

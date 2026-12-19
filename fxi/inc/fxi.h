@@ -36,7 +36,7 @@
  *  VERSION
  */
 
-#define VERSION "FXI 0.83 " __DATE__ " " __TIME__
+#define VERSION "FXI 0.84.1 " __DATE__ " " __TIME__
 
 /*
  *  HEADER FILES
@@ -129,6 +129,7 @@ extern int report_graphics ;
 
 extern void   do_exit       (int n) ;
 extern void   mnemonic_dump (int i, int param) ;
+extern int    dcb_allow_gp2x ;
 extern int    dcb_load      (const char * filename) ;
 extern char * getid         (unsigned int code) ;
 extern int    path_find     (GRAPH * bitmap, int sx, int sy, int dx, int dy, int options) ;
