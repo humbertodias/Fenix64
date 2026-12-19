@@ -52,6 +52,20 @@ It installs `fxc`, `fxi`, `map`, and `fpg` into `$HOME/fenix` (`FENIX_HOME`) and
 | `FENIX_LINKAGE` | `static` | `static` or `shared` archive |
 | `FENIX_REPO` | `humbertodias/fenix64` | GitHub repository |
 
+## Running GP2X games
+
+Use `fxi -gp2x` to run DCB v2 (`0x0200`) files from Fenix 0.84 for GP2X. For Animatch, keep `gamev2.dcb` in the game's `data` directory alongside its assets and pass its path directly to `fxi`.
+
+```shell
+fxi -gp2x "/path/to/gamev2.dcb"
+```
+
+DCB v1 (`0x0100`) is the default format and runs without the flag.
+
+```shell
+fxi game.dcb
+```
+
 ## Project Structure
 
 ```

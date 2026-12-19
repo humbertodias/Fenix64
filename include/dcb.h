@@ -63,6 +63,7 @@
 
 /* Please update the version's high-number between Fenix versions */
 #define DCB_VERSION 0x0100
+#define DCB_VERSION_GP2X 0x0200
 
 #define DCB_ID_SIZE 64
 
@@ -135,6 +136,7 @@ __PACKED
 DCB_VARSPACE ;
 
 #define DCB_PROC_SIZE 48
+#define DCB_V2_PROC_SIZE (DCB_PROC_SIZE + sizeof(Uint32))
 
 typedef struct          /* Cabecera de cada proceso     */
 {

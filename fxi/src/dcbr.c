@@ -33,6 +33,7 @@
  */
 
 #include <stdio.h>
+#include <stddef.h>
 #include <assert.h>
 #include <stdlib.h>
 #include <string.h>
@@ -64,6 +65,32 @@ PROCDEF * procdef_get (int n)
 }
 
 DCB_HEADER dcb ;
+int dcb_allow_gp2x = 0 ;
+
+static int section_fits(Uint32 size, Uint32 offset, Uint32 count, Uint32 entry_size)
+{
+	return !count || (offset >= DCB_HEADER_SIZE && offset <= size &&
+	                  count <= (size - offset) / entry_size) ;
+}
+
+static int read_process(file * fp, DCB_PROC * proc, int record_size)
+{
+	Uint32 words[DCB_V2_PROC_SIZE / sizeof(Uint32)] ;
+
+	if (file_read(fp, words, record_size) != record_size)
+		return 0 ;
+
+	if (record_size == DCB_V2_PROC_SIZE)
+	{
+		/* Skip the GP2X process flags between ID and NParams. */
+		proc->ID = words[0] ;
+		memcpy(&proc->NParams, words + 2, DCB_PROC_SIZE - sizeof(Uint32)) ;
+	}
+	else
+		memcpy(proc, words, DCB_PROC_SIZE) ;
+
+	return 1 ;
+}
 
 static int load_file (const char * filename, int n)
 {
@@ -103,6 +130,7 @@ int dcb_load (const char * filename)
 {
 	unsigned int n ;
 	char *path, *ptr ;
+	int record_size, size ;
 
 	file * fp = file_open (filename, "rb0") ;
 
@@ -133,13 +161,53 @@ int dcb_load (const char * filename)
 
 	/* Lee el contenido del fichero */
 
-	file_read (fp, &dcb, DCB_HEADER_SIZE) ;
-
-	if (memcmp (dcb.Header, "dcb\xD\x0A\x1F\x00\x00", 8) != 0 ||
-	    (dcb.Version & 0xFF00) != (DCB_VERSION & 0xFF00))
+	/* The on-disk header has padding after the fixed fields, not host pointers. */
+	if (file_read(fp, &dcb, offsetof(DCB_HEADER, id)) != offsetof(DCB_HEADER, id) ||
+	    memcmp(dcb.Header, "dcb\xD\x0A\x1F\x00\x00", 8) != 0)
 	{
-		gr_error ("%s: no es un DCB versión %d o compatible",
-				filename, DCB_VERSION >> 8) ;
+		gr_error("%s: cabecera DCB inválida", filename) ;
+		return 0 ;
+	}
+
+	switch (dcb.Version & 0xFF00)
+	{
+		case DCB_VERSION:
+			record_size = DCB_PROC_SIZE ;
+			break ;
+		case DCB_VERSION_GP2X:
+			if (!dcb_allow_gp2x)
+			{
+				gr_error("%s: DCB v2 para GP2X. Use fxi -gp2x", filename) ;
+				return 0 ;
+			}
+			record_size = DCB_V2_PROC_SIZE ;
+			break ;
+		default:
+			gr_error("%s: versión DCB 0x%04X no soportada", filename, dcb.Version) ;
+			return 0 ;
+	}
+
+	size = file_size(fp) ;
+	if (size < DCB_HEADER_SIZE || !dcb.NProcs ||
+	    !section_fits(size, dcb.OProcsTab, dcb.NProcs, record_size))
+	{
+		gr_error("%s: tabla de procesos DCB inválida", filename) ;
+		return 0 ;
+	}
+	if (!section_fits(size, dcb.OGlobal, dcb.SGlobal, 1) ||
+	    !section_fits(size, dcb.OLocal, dcb.SLocal, 1) ||
+	    !section_fits(size, dcb.OLocStrings, dcb.NLocStrings, sizeof(Uint32)) ||
+	    !section_fits(size, dcb.OStrings, dcb.NStrings, sizeof(Uint32)) ||
+	    !section_fits(size, dcb.OText, dcb.SText, 1) ||
+	    !section_fits(size, dcb.OFilesTab, dcb.NFiles, DCB_FILE_SIZE) ||
+	    !section_fits(size, dcb.OImports, dcb.NImports, sizeof(Uint32)) ||
+	    !section_fits(size, dcb.OID, dcb.NID, DCB_ID_SIZE) ||
+	    !section_fits(size, dcb.OGloVars, dcb.NGloVars, DCB_VAR_SIZE) ||
+	    !section_fits(size, dcb.OLocVars, dcb.NLocVars, DCB_VAR_SIZE) ||
+	    !section_fits(size, dcb.OVarSpaces, dcb.NVarSpaces, DCB_VARSPACE_SIZE) ||
+	    !section_fits(size, dcb.OSourceFiles, dcb.NSourceFiles, 256))
+	{
+		gr_error("%s: sección DCB fuera del fichero", filename) ;
 		return 0 ;
 	}
 
@@ -171,7 +239,22 @@ int dcb_load (const char * filename)
 	file_seek (fp, dcb.OProcsTab, SEEK_SET) ;
 	for (n = 0 ; n < dcb.NProcs ; n++)
 	{
-		file_read (fp, &dcb.proc[n], DCB_PROC_SIZE) ;
+		DCB_PROC * proc = &dcb.proc[n] ;
+
+		if (!read_process(fp, proc, record_size))
+		{
+			gr_error("%s: tabla de procesos DCB incompleta", filename) ;
+			return 0 ;
+		}
+		if (proc->SCode % sizeof(Uint32) ||
+		    !section_fits(size, proc->OCode, proc->SCode, 1) ||
+		    !section_fits(size, proc->OPrivate, proc->SPrivate, 1) ||
+		    !section_fits(size, proc->OPriStrings, proc->NPriStrings, sizeof(Uint32)) ||
+		    !section_fits(size, proc->OPriVars, proc->NPriVars, DCB_VAR_SIZE))
+		{
+			gr_error("%s: datos inválidos del proceso DCB %u", filename, n) ;
+			return 0 ;
+		}
 	}
 
 	/* Recupera los procesos */

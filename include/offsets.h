@@ -127,7 +127,7 @@
 #define GRAPHSIZEX      4*36
 #define GRAPHSIZEY      4*37
 #define BLENDOP			4*38
-#define SAVED_X			4*49
+#define SAVED_X			4*39
 #define SAVED_Y			4*40
 #define SAVED_GRAPH		4*41
 #define SAVED_ANGLE		4*42

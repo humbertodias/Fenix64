@@ -154,7 +154,12 @@ int main (int argc, char **argv)
 	} else {
 		/* Calling FXI.EXE so we must get all command line params */
 		for (i = 1 ; i < argc ; i++) {
-			if (argv[i][0] == '-') {
+			if (strcmp(argv[i], "-gp2x") == 0) {
+				dcb_allow_gp2x = 1 ;
+				memmove (&argv[i], &argv[i+1], sizeof(*argv) * (argc-i)) ;
+				argc-- ;
+				i-- ;
+			} else if (argv[i][0] == '-') {
 				j = 1 ;
 				while (argv[i][j]) {
 #ifdef DEBUG
@@ -179,9 +184,7 @@ int main (int argc, char **argv)
 			} else {
 				if (!filename) {
 					filename = argv[i] ;
-					if (i < argc-1)
-						memmove (&argv[i], &argv[i+1],
-							sizeof(char*) * (argc-i-1)) ;
+					memmove (&argv[i], &argv[i+1], sizeof(*argv) * (argc-i)) ;
 					argc-- ;
 					i-- ;
 				}
@@ -197,6 +200,7 @@ int main (int argc, char **argv)
 #endif
 //				"   -w       Execute in WINDOWED mode\n"
 				"   -f       16bpp Filter ON (only 16bpp color mode)\n"
+				"   -gp2x    Allow DCB v2 from Fenix 0.84 for GP2X\n"
 //				"   -b       Double buffer ON\n\n"
 				"This program is free software dsitributed under.\n\n"
 				"GNU General Public License published by Free Software Foundation.\n"
