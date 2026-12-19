@@ -1,7 +1,7 @@
-[![CI](https://github.com/humbertodias/fenix64/actions/workflows/ci.yml/badge.svg)](https://github.com/humbertodias/fenix64/actions/workflows/ci.yml)
-[![GitHub Pages](https://github.com/humbertodias/fenix64/actions/workflows/pages.yml/badge.svg)](https://github.com/humbertodias/fenix64/actions/workflows/pages.yml)
-[![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue?logo=bookstack)](https://deepwiki.com/humbertodias/fenix64)
-![GitHub all releases](https://img.shields.io/github/downloads/humbertodias/fenix64/total)
+[![CI](https://github.com/humbertodias/Fenix64/actions/workflows/ci.yml/badge.svg)](https://github.com/humbertodias/Fenix64/actions/workflows/ci.yml)
+[![GitHub Pages](https://github.com/humbertodias/Fenix64/actions/workflows/pages.yml/badge.svg)](https://github.com/humbertodias/Fenix64/actions/workflows/pages.yml)
+[![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue?logo=bookstack)](https://deepwiki.com/humbertodias/Fenix64)
+![GitHub all releases](https://img.shields.io/github/downloads/humbertodias/Fenix64/total)
 
 
 # Fenix64
@@ -12,8 +12,8 @@ A fork of [Fenix](https://fenix.divsite.net/) adapted to run on modern 64-bit ar
 
 Interpreted script language for 2D games: compiler `fxc`, interpreter `fxi`, and the `map` / `fpg` graphic tools.
 
-- [Web player](https://humbertodias.github.io/fenix64/) — run a Fenix DCB or try the demo in your browser.
-- [API reference](https://humbertodias.github.io/fenix64/docs/) — Doxygen docs for `fxc`, `fxi`, `map`, and `fpg` (published from `main` via GitHub Pages).
+- [Web player](https://humbertodias.github.io/Fenix64/) — run a Fenix DCB or try the demo in your browser.
+- [API reference](https://humbertodias.github.io/Fenix64/docs/) — Doxygen docs for `fxc`, `fxi`, `map`, and `fpg` (published from `main` via GitHub Pages).
 
 ## Install
 
@@ -22,26 +22,26 @@ The installer defaults to a **static** build.
 Linux / macOS / Git Bash:
 
 ```shell
-curl -sL "https://raw.githubusercontent.com/humbertodias/fenix64/main/scripts/install.sh" | bash
+curl -sL "https://raw.githubusercontent.com/humbertodias/Fenix64/main/scripts/install.sh" | bash
 ```
 
 Shared libraries:
 
 ```shell
-curl -sL "https://raw.githubusercontent.com/humbertodias/fenix64/main/scripts/install.sh" | FENIX_LINKAGE=shared bash
+curl -sL "https://raw.githubusercontent.com/humbertodias/Fenix64/main/scripts/install.sh" | FENIX_LINKAGE=shared bash
 ```
 
 Windows (PowerShell):
 
 ```powershell
-irm https://raw.githubusercontent.com/humbertodias/fenix64/main/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/humbertodias/Fenix64/main/scripts/install.ps1 | iex
 ```
 
 Shared DLLs:
 
 ```powershell
 $env:FENIX_LINKAGE = "shared"
-irm https://raw.githubusercontent.com/humbertodias/fenix64/main/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/humbertodias/Fenix64/main/scripts/install.ps1 | iex
 ```
 
 It installs `fxc`, `fxi`, `map`, and `fpg` into `$HOME/fenix` (`FENIX_HOME`) and prepends that directory to `PATH`.
@@ -51,7 +51,7 @@ It installs `fxc`, `fxi`, `map`, and `fpg` into `$HOME/fenix` (`FENIX_HOME`) and
 | `FENIX_HOME` | `$HOME/fenix` | Install directory |
 | `FENIX_VERSION` | `latest` | Release tag |
 | `FENIX_LINKAGE` | `static` | `static` or `shared` archive |
-| `FENIX_REPO` | `humbertodias/fenix64` | GitHub repository |
+| `FENIX_REPO` | `humbertodias/Fenix64` | GitHub repository |
 
 ## Running GP2X games
 
