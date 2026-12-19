@@ -17,6 +17,37 @@ Interpreted script language for 2D games: compiler `fxc`, interpreter `fxi`, and
 
 ## Install
 
+### Homebrew
+
+On macOS (Apple Silicon) or Linux (x86_64), install the static build with [Homebrew](https://brew.sh/):
+
+```shell
+brew install humbertodias/tap/fenix64
+```
+
+For shared modules, use the following formula instead. The two formulas install the same commands and cannot coexist.
+
+```shell
+brew install humbertodias/tap/fenix64-shared
+```
+
+### Scoop (Windows)
+
+Add the bucket once in PowerShell, then install the static build:
+
+```powershell
+scoop bucket add humbertodias https://github.com/humbertodias/homebrew-tap
+scoop install humbertodias/fenix64
+```
+
+For shared DLLs, replace the install command with:
+
+```powershell
+scoop install humbertodias/fenix64-shared
+```
+
+### Installer scripts
+
 The installer defaults to a **static** build.
 
 Linux / macOS / Git Bash:
