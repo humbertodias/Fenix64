@@ -12,6 +12,7 @@ A fork of [Fenix](https://fenix.divsite.net/) adapted to run on modern 64-bit ar
 
 Interpreted script language for 2D games: compiler `fxc`, interpreter `fxi`, and the `map` / `fpg` graphic tools.
 
+- [Web player](https://humbertodias.github.io/fenix64/) — run a Fenix DCB or try the demo in your browser.
 - [API reference](https://humbertodias.github.io/fenix64/docs/) — Doxygen docs for `fxc`, `fxi`, `map`, and `fpg` (published from `main` via GitHub Pages).
 
 ## Install

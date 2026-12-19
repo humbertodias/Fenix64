@@ -23,6 +23,31 @@ bash scripts/docker-build.sh linux shell
 bash scripts/docker-build.sh windows shell
 ```
 
+## WebAssembly
+
+Docker builds the SDL2 interpreter with Emscripten and Asyncify. The first
+build downloads the SDK image and ports. Docker caches the ports in the
+`fenix64-emcache` volume.
+
+```shell
+bash scripts/docker-build.sh wasm
+python3 -m http.server 8765 --bind 127.0.0.1 --directory dist/web-wasm32-static
+```
+
+Open [the player](http://127.0.0.1:8765/) and select **Run demo**.
+The build compiles `bin/test.prg` using a temporary Node.js build of
+`fxc` and repacks the bundled FPG because its gzip checksum is invalid.
+
+To run your own game, select **Open game folder** for a folder containing
+Fenix DCB files and their assets. You can also drop individual files together.
+A single DCB starts automatically. With multiple DCBs, choose a path and select **Run game**.
+For GP2X DCB v2 games, check **Enable GP2X compatibility** before opening
+the folder or in the DCB selection dialog. This passes `-gp2x` to `fxi`.
+Paths are case-sensitive and relative to the DCB. Reload to switch games.
+Files stay in browser memory and changes disappear on reload.
+SDL2_mixer supports WAV and OGG, plus MOD music through libmodplug.
+Native plugins and physical memory queries are unavailable.
+
 ## macOS
 
 Apple SDK cannot run in Linux containers. On a Mac:
@@ -67,9 +92,10 @@ Windows cross-compile (MinGW-w64) needs `MINGW_PREFIX`, `SDL_CONFIG`, and `--hos
 
 ## Docs
 
-Generate the Doxygen site (Docker image `fenix-doxygen`, or local `doxygen`):
+Build the player and stage it with the documentation (Docker image `fenix-doxygen`, or local `doxygen`):
 
 ```shell
+bash scripts/docker-build.sh wasm
 bash doc/stage-site.sh dist/pages
 ```
 
@@ -81,5 +107,6 @@ GitHub Actions (`.github/workflows/ci.yml`):
 
 - Linux x86_64 and Windows x86_64 — one toolchain image per OS, then static + shared (`scripts/docker-build.sh`)
 - macOS — native runner, static + shared via `scripts/macos-build.sh`
-- Tags — zip each `fenix-<os>[-mingw]-<static|shared>` artifact with binaries at the zip root
-- Pages — `.github/workflows/pages.yml` after a successful `CI` run on `main`
+- WebAssembly — upload the player and demo as `fenix-web-wasm32-static`
+- Tags — package each native build and the web player as separate ZIP files
+- Pages — `.github/workflows/pages.yml` downloads the player from the successful push run on `main` and publishes it at the site root. The documentation index is at `/documentation.html`. Manual Pages runs rebuild the player from the selected revision.

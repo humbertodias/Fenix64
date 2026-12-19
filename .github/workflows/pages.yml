@@ -20,7 +20,7 @@ concurrency:
 jobs:
   deploy:
     name: Deploy
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -29,7 +29,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
+
+      - name: Download web player from CI
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.event.workflow_run.id }}
+          name: fenix-web-wasm32-static
+          path: dist/web-wasm32-static
+
+      - name: Build web player for manual deployment
+        if: github.event_name == 'workflow_dispatch'
+        run: bash scripts/docker-build.sh wasm
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3

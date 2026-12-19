@@ -5,8 +5,13 @@ site:
   nojekyll: true
 
 sections:
+  player:
+    description: WebAssembly player and bundled demo
+    source: fenix-web-wasm32-static
+    dest: /
+
   home:
-    description: Project landing page and historical HTML docs
+    description: Documentation index (documentation.html) and historical HTML docs
     source: tree
     dest: /
     files:

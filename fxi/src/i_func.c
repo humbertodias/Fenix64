@@ -3545,6 +3545,8 @@ static int fxi_memory_free (INSTANCE * my, int * params)
 	result = (float)mem.dwAvailPhys ;
 
 	return *(int *)&result ;
+#elif defined(__EMSCRIPTEN__)
+	return -1;
 #elif defined(TARGET_Linux) || defined(TARGET_linux)
 	struct sysinfo meminf;
 	int fv;
@@ -3592,6 +3594,8 @@ static int fxi_memory_total (INSTANCE * my, int * params)
 	result = mem.dwTotalPhys ;
 
 	return mem.dwTotalPhys ;
+#elif defined(__EMSCRIPTEN__)
+	return -1;
 #elif defined(TARGET_Linux) || defined(TARGET_linux)
 	struct sysinfo meminf;
 	int fv;
