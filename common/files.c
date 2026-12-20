@@ -409,6 +409,15 @@ static int open_raw (file * f, const char * filename, const char * mode)
 	return 0 ;
 }
 
+#ifdef FENIX_LIBRETRO
+static file *open_files;
+
+void fenix_close_files(void)
+{
+	while (open_files) file_close(open_files);
+}
+#endif
+
 file * file_open (const char * filename, char * mode)
 {
 	char name [2048] ;
@@ -426,6 +435,10 @@ file * file_open (const char * filename, char * mode)
 	f = (file *) malloc(sizeof(file)) ;
 	assert (f) ;
 	memset (f, 0, sizeof(f)) ;
+#ifdef FENIX_LIBRETRO
+	f->next = open_files;
+	open_files = f;
+#endif
 
 	c = filename ;
 	for (n = c+strlen(c) ; n >= c ; n--)
@@ -486,6 +499,9 @@ file * file_open (const char * filename, char * mode)
 		if (open_raw (f, here, mode)) return f ;
 	}
 
+#ifdef FENIX_LIBRETRO
+	open_files = f->next;
+#endif
 	free (f) ;
 	return 0 ;
 }
@@ -494,6 +510,11 @@ file * file_open (const char * filename, char * mode)
 
 void file_close (file * fp)
 {
+#ifdef FENIX_LIBRETRO
+	file **link = &open_files;
+	while (*link && *link != fp) link = &(*link)->next;
+	if (*link) *link = fp->next;
+#endif
 	if (fp->type == F_XFILE)
                 x_file[fp->n].pos = x_file[fp->n].offset ;
 	if (fp->type == F_FILE)

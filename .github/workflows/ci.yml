@@ -99,6 +99,71 @@ jobs:
           path: dist/macos-shared/
           if-no-files-found: error
 
+  libretro:
+    name: libretro-${{ matrix.platform }}-${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            arch: x86_64
+            runner: ubuntu-latest
+            out: dist/linux-libretro
+            ext: so
+          - platform: windows
+            arch: x86_64
+            runner: ubuntu-latest
+            out: dist/windows-x86_64-libretro
+            ext: dll
+          - platform: macos
+            arch: arm64
+            runner: macos-latest
+            out: dist/macos-arm64-libretro
+            ext: dylib
+          - platform: macos
+            arch: x86_64
+            runner: macos-latest
+            out: dist/macos-x86_64-libretro
+            ext: dylib
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cache verified dependency archives
+        uses: actions/cache@v6
+        with:
+          path: dist/*.build/downloads/*.tar.gz
+          key: libretro-${{ matrix.platform }}-${{ matrix.arch }}-${{ hashFiles('ports/libretro/deps/CMakeLists.txt') }}
+
+      - name: Build and verify libretro in Docker
+        if: matrix.platform != 'macos'
+        run: bash scripts/docker-build.sh "${{ matrix.platform }}" libretro
+
+      - name: Build and verify libretro with the Apple SDK
+        if: matrix.platform == 'macos'
+        env:
+          ARCH: ${{ matrix.arch }}
+          OUT: ${{ matrix.out }}
+        run: |
+          make -f Makefile.libretro -j4 JOBS=4 OUT="$OUT" ARCH="$ARCH"
+          lipo -verify_arch "$ARCH" "$OUT/fenix_libretro.dylib"
+
+      - name: Verify package contents
+        run: |
+          test -s "${{ matrix.out }}/fenix_libretro.${{ matrix.ext }}"
+          test -s "${{ matrix.out }}/fenix_libretro.info"
+
+      - name: Upload libretro
+        uses: actions/upload-artifact@v7
+        with:
+          name: fenix-${{ matrix.platform }}-${{ matrix.arch }}-libretro
+          path: |
+            ${{ matrix.out }}/fenix_libretro.${{ matrix.ext }}
+            ${{ matrix.out }}/fenix_libretro.info
+          if-no-files-found: error
+
   wasm:
     name: web-wasm32-static
     runs-on: ubuntu-latest
@@ -119,7 +184,7 @@ jobs:
   release:
     name: GitHub Release
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-    needs: [build, macos, wasm]
+    needs: [build, macos, libretro, wasm]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -154,9 +219,11 @@ jobs:
           generate_release_notes: true
           files: release/*
           body: |
-            Builds of `fxc`, `fxi`, `map`, and `fpg` for Linux, Windows, and macOS.
+            Builds of `fxc`, `fxi`, `map`, `fpg` and the Fenix libretro core for Linux, Windows, and macOS.
 
-            Archives are named `fenix-<os>[-mingw]-<static|shared>-<tag>.zip`, with the executables at the zip root:
+            **RetroArch** — download `fenix-<os>-<arch>-libretro-<tag>.zip` for Linux or Windows x86_64, or macOS arm64 or x86_64. Copy the core (`.so`, `.dll`, or `.dylib`) to the cores directory and `fenix_libretro.info` to the info directory. SDL2, SDL2_mixer, libxmp, libpng and zlib are linked statically.
+
+            Standalone archives are named `fenix-<os>[-mingw]-<static|shared>-<tag>.zip`, with the executables at the zip root:
             - **static** — libraries linked into the binaries where possible (`-static-libgcc` plus static SDL 1.2 / SDL_mixer / png / zlib / gif on Linux, `-static` on Windows, `-search_paths_first` on macOS)
             - **shared** — dynamic SDL/png; Windows includes MinGW DLLs, macOS includes SDL2_mixer dylibs, Linux uses linuxdeploy then flattens `.so` files next to the binaries
             - **fenix-linux-*** — x86_64 ELF from `docker/Dockerfile.linux` (Ubuntu 22.04, SDL 1.2)
@@ -164,7 +231,7 @@ jobs:
             - **fenix-web-wasm32-static** — browser player and demo. Serve the extracted folder over HTTP.
             - **fenix-macos-*** — native Homebrew SDL2 and SDL2_mixer
 
-            Linux and Windows CI images come from `docker/Dockerfile.linux` and `docker/Dockerfile.windows`.
+            Standalone Linux and Windows CI images come from `docker/Dockerfile.linux` and `docker/Dockerfile.windows`.
             Linux static binaries still need OS X11 / ALSA / Pulse libraries at runtime.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -34,6 +34,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include "fxi.h"
+#ifdef FENIX_LIBRETRO
+#include "bridge.h"
+#endif
 #include <SDL.h>
 
 #ifdef BeIDE
@@ -127,10 +130,17 @@ void sound_init ()
 	int audio_channels;
 	int audio_buffers;
 
+#ifdef FENIX_LIBRETRO
+	if (sound_active) return;
+#endif
 	if (!audio_initialized)
 	{
 		audio_initialized = 1;
+#ifdef FENIX_LIBRETRO
+		if (fenix_init_sdl(SDL_INIT_AUDIO, SDL_HINT_AUDIODRIVER) < 0)
+#else
 		if (SDL_InitSubSystem(SDL_INIT_AUDIO) < 0)
+#endif
 		{
 			gr_con_printf ("[SOUND] Sonido no disponible: %s", SDL_GetError()) ;
 			return;
@@ -152,12 +162,21 @@ void sound_init ()
 	audio_channels = GLODWORD(SOUND_MODE)+1;
 	audio_buffers = 1024*audio_rate/22050;
 
+#ifdef FENIX_LIBRETRO
+	audio_rate = RATE;
+	audio_channels = 2;
+	audio_format = AUDIO_S16SYS;
+	audio_buffers = 512;
+#endif
 	/* Open the audio device */
 	if (Mix_OpenAudio(audio_rate, audio_format, audio_channels, audio_buffers) < 0) {		
 		gr_con_printf ("[SOUND] No se pudo inicializar el audio: %s\n",SDL_GetError()) ;
 		sound_active=0;
 		return;
 	} else {
+#ifdef FENIX_LIBRETRO
+		Mix_SetPostMix(fenix_mix, NULL);
+#endif
 		Mix_QuerySpec(&audio_rate, &audio_format, &audio_channels);
 		gr_con_printf ("Opened audio at %d Hz %d bit %s, %d bytes audio buffer\n", audio_rate,
 			(audio_format&0xFF),
@@ -974,4 +993,21 @@ int cd_playing ()
 }
 
 
+#endif
+
+#ifdef FENIX_LIBRETRO
+void fenix_close_sound(void)
+{
+	int i;
+	if (sound_active) {
+		Mix_SetPostMix(NULL, NULL);
+		Mix_HaltMusic();
+		Mix_HaltChannel(-1);
+	}
+	for (i = 1; i < SOUND_MAX_HANDLES; i++) {
+		if (vm_songs[i]) Mix_FreeMusic(vm_songs[i]);
+		if (vm_wavs[i]) Mix_FreeChunk(vm_wavs[i]);
+	}
+	if (sound_active) sound_close();
+}
 #endif
