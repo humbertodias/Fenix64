@@ -1,0 +1,77 @@
+# make -f Makefile.libretro [all | check-static | check | run | clean]
+OUT ?= dist/libretro
+BUILD ?= $(OUT).build
+JOBS ?= 6
+CC = clang
+CFLAGS ?= -O2
+CMAKE ?= cmake
+FXC ?= fxc/src/fxc
+GAME_PATH ?= $(HOME)/Downloads/CamelotWarriors_dc/camelot-dc/camelot-fenix-original.dcb
+
+PORT = ports/libretro
+OBJ = $(BUILD)/obj
+DEPS = $(BUILD)/static
+TEST = $(BUILD)/test
+INFO = $(OUT)/fenix_libretro.info
+
+# Share the standalone interpreter's source list.
+SOURCES := $(shell sed -n '/^SOURCE_FILES =/,/^$$/{s/^SOURCE_FILES =//;s/\\//g;p;}' fxi/src/Makefile.am)
+ENGINE := $(addprefix $(OBJ)/,$(notdir $(SOURCES:.c=.o)))
+OBJECTS := $(ENGINE) $(addprefix $(OBJ)/,core.o runtime.o state.o coroutine.o)
+vpath %.c fxi/src common $(PORT)
+
+include $(PORT)/platform.mk
+CORE = $(OUT)/fenix_libretro.$(EXT)
+LIBS = $(addprefix $(DEPS)/lib/,libSDL2_mixer.a libxmp.a libSDL2.a libpng16.a libz.a)
+INCLUDES = $(addprefix -I$(DEPS)/_deps/,sdl-build/include-config-release/SDL2 \
+           sdl-build/include/SDL2 mixer-src/include png-build png-src zlib-build zlib-src)
+FLAGS = $(CPPFLAGS) $(CFLAGS) $(ARCH_FLAGS) $(OSFLAGS) -fPIC -fvisibility=hidden -fno-common \
+        -DFENIX_LIBRETRO -DDEBUG -DHAVE_STDLIB_H=1 -DSTDC_HEADERS=1 \
+        -DHAVE_STRING_H=1 -DHAVE_UNISTD_H=1 -Iinclude -Ifxi/inc -I$(PORT) $(INCLUDES)
+
+.PHONY: all clean check check-static run
+all: check-static $(INFO)
+
+$(OUT) $(OBJ) $(TEST):
+	mkdir -p $@
+
+# Rebuild the dependencies if an archive disappeared from the cache.
+ifneq ($(filter-out $(wildcard $(LIBS)),$(LIBS)),)
+.PHONY: $(DEPS)/.ready
+endif
+$(DEPS)/.ready: $(PORT)/deps/CMakeLists.txt $(TOOLCHAIN)
+	$(CMAKE) -S $(PORT)/deps -B $(DEPS) -DCMAKE_BUILD_TYPE=Release $(DEPS_FLAGS)
+	$(CMAKE) --build $(DEPS) --target fenix_deps --parallel $(JOBS)
+	@for lib in $(LIBS); do test -s "$$lib" || exit 1; done
+	touch $@
+
+$(ENGINE): FLAGS += -std=gnu89 -Wno-incompatible-function-pointer-types -include $(PORT)/engine.h
+$(OBJ)/%.o: %.c Makefile.libretro $(PORT)/platform.mk $(DEPS)/.ready | $(OBJ)
+	$(CC) $(FLAGS) -MMD -MP -c $< -o $@
+	$(SECTION_FIX)
+
+-include $(OBJECTS:.o=.d)
+
+$(CORE): $(OBJECTS) $(LINK_SCRIPT) | $(OUT)
+	$(LINK) $(ARCH_FLAGS) $(SHARED) $(OBJECTS) $(LDFLAGS) $(LIBS) $(SYSTEM_LIBS) -o $@
+
+$(INFO): $(PORT)/fenix_libretro.info | $(OUT)
+	cp $< $@
+
+check-static: $(CORE)
+	@bash $(PORT)/verify.sh "$<" "$(BUILD)" "$(TRIPLE)"
+
+check: all | $(TEST)
+	cp $(PORT)/smoke.prg bin/game.s3m $(TEST)/
+	# FXC returns 1 even on success. Require a fresh DCB.
+	$(RM) $(TEST)/smoke.dcb
+	cd $(TEST) && { "$(abspath $(FXC))" smoke.prg || test $$? -eq 1; } && test -s smoke.dcb
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(ARCH_FLAGS) -std=gnu11 $(PORT)/check.c $(CORE) $(LDFLAGS) -o $(TEST)/check
+	$(TEST)/check $(TEST)/smoke.dcb
+
+run: all
+	"$(RETROARCH)" -L "$(abspath $(CORE))" -v "$(GAME_PATH)"
+
+clean:
+	$(RM) $(TEST)/check $(TEST)/smoke.prg $(TEST)/game.s3m $(TEST)/smoke.dcb
+	$(RM) $(CORE) $(INFO) $(OBJECTS) $(OBJECTS:.o=.d)

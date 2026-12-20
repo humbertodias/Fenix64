@@ -107,6 +107,78 @@ GitHub Actions (`.github/workflows/ci.yml`):
 
 - Linux x86_64 and Windows x86_64 — one toolchain image per OS, then static + shared (`scripts/docker-build.sh`)
 - macOS — native runner, static + shared via `scripts/macos-build.sh`
+- Libretro — separate `fenix-<os>-<arch>-libretro` artifacts for Linux and Windows x86_64 and macOS arm64 and x86_64. The Linux and Windows builds use `docker/Dockerfile.libretro`. The macOS builds use the Apple SDK. Each job checks the linked libraries and API exports before uploading the core and its `.info` file.
 - WebAssembly — upload the player and demo as `fenix-web-wasm32-static`
-- Tags — package each native build and the web player as separate ZIP files
+- Tags — package each native build, libretro core and the web player as separate ZIP files
 - Pages — `.github/workflows/pages.yml` downloads the player from the successful push run on `main` and publishes it at the site root. The documentation index is at `/documentation.html`. Manual Pages runs rebuild the player from the selected revision.
+
+## Libretro core
+
+### Docker builds for Linux and Windows
+
+Run these commands from the repository root. Docker builds both x86_64
+targets on Intel and Apple Silicon hosts using a Debian image with Clang
+and MinGW-w64. The first build needs internet access.
+
+```sh
+bash scripts/docker-libretro.sh all
+# Or build one target
+bash scripts/docker-build.sh linux libretro
+bash scripts/docker-build.sh windows libretro
+```
+
+The Linux core is `dist/linux-libretro/fenix_libretro.so`. The Windows core
+is `dist/windows-x86_64-libretro/fenix_libretro.dll`. Each output directory
+includes the optional `fenix_libretro.info`. The build checks imports against
+a system library allowlist and verifies the libretro API exports. The source
+tree is mounted read-only. Separate build directories share a download cache.
+
+### Native builds for macOS and Linux
+
+Install GNU Make, Clang, CMake 3.24 or later, pkg-config and the platform
+development tools. From the repository root run
+
+```sh
+make -f Makefile.libretro -j6
+```
+
+To launch a game after building, use
+`make -f Makefile.libretro run GAME_PATH="/path/to/game.dcb"`.
+Set `RETROARCH` to override the default executable path.
+
+On macOS, select a CPU with `ARCH` and keep a separate output directory
+for each architecture, as CI does. For example, to build for Intel use
+`make -f Makefile.libretro ARCH=x86_64 OUT=dist/macos-x86_64-libretro`.
+
+The first build downloads pinned sources for SDL2, SDL2_mixer, libxmp,
+libpng and zlib, checks their SHA-256 hashes and builds static archives.
+The download cache is in `dist/libretro.build/downloads` and survives
+`make -f Makefile.libretro clean`. Set `JOBS` to control parallelism for
+the dependency build (default 6).
+
+Copy `dist/libretro/fenix_libretro.dylib` (Linux uses `.so`) to the RetroArch
+cores directory. The optional `fenix_libretro.info` goes in the core info
+directory. The core includes FXI, libco and all five static libraries.
+Only system libraries and frameworks are required at runtime. Run
+`make -f Makefile.libretro check-static` to inspect linked dependencies
+with `otool` on macOS or `readelf` on Linux. Supported CPU targets are
+arm64 and x86_64.
+
+SDL_mixer includes WAV, FLAC, MP3, Ogg Vorbis, TiMidity and libxmp
+tracker playback. Opus, WavPack, FluidSynth and external music players
+are disabled.
+
+Load the core and open a compiled Fenix `.dcb` or `.dat` with its assets in
+their original relative locations. FXI runs on a coroutine in the frontend
+process. Only load trusted games. Reset recreates the interpreter and
+restores its initial globals using Clang's section placement support.
+Save states and rewind are unsupported.
+
+Port 1 provides a virtual joystick and keyboard shortcuts. The D-pad maps
+to the arrows, Start to Enter, Select to Escape, A to Space, B to left Ctrl,
+X/Y to S/A and L/R to Q/W. Keyboard and relative mouse input are also supported.
+
+With the native Fenix compiler built, run `make -f Makefile.libretro check`
+to test loading, reset, keyboard input, video mode changes and stereo output.
+Override `FXC` with the compiler path if necessary. The audio test
+plays `bin/game.s3m` through the embedded libxmp decoder.

@@ -48,6 +48,9 @@
 #endif
 #include <SDL.h>
 #include "fxi.h"
+#ifdef FENIX_LIBRETRO
+#include "bridge.h"
+#endif
 #include "font.h"
 #include "dcb.h"
 
@@ -77,6 +80,9 @@ extern int full_screen, double_buffer ;
 void
 do_exit(int n)
 {
+#ifdef FENIX_LIBRETRO
+	fenix_finish();
+#else
 	if (keytab_initialized) keytab_free() ;	
 	if (selected_joystick!=NULL) SDL_JoystickClose(selected_joystick) ;
 #if SDL_MAJOR_VERSION >= 2
@@ -84,6 +90,7 @@ do_exit(int n)
 #endif
 	SDL_Quit() ;
 	exit(n) ;
+#endif
 }
 
 /*
@@ -99,10 +106,14 @@ do_exit(int n)
  *
  */
 
+#ifdef FENIX_LIBRETRO
+int fenix_main(int argc, char **argv)
+#else
 int main (int argc, char **argv)
+#endif
 {
 	char * filename = 0 ;
-	char dcbname[256] ;
+	char dcbname[2048] ;
 	INSTANCE * mainproc_running ;
 	int i, j ;
 	int norun = 0 ;
@@ -127,7 +138,11 @@ int main (int argc, char **argv)
 #else
 	sdl_flags |= SDL_INIT_CDROM ;
 #endif
+#ifdef FENIX_LIBRETRO
+	if (fenix_init_sdl(sdl_flags, SDL_HINT_VIDEODRIVER) < 0) {
+#else
 	if (SDL_Init(sdl_flags) < 0) {
+#endif
 		console_printf ("SDL Init Error: %s\n", SDL_GetError()) ;
 		do_exit(1) ;
 	}
@@ -219,6 +234,7 @@ int main (int argc, char **argv)
 	init_c_type() ;
 	
 	/* Init application title for windowed modes */
+	if (strlen(filename) > sizeof(dcbname) - 5) return 1 ;
 	strcpy (dcbname, filename) ;
 	apptitle = strdup(filename) ;
 
@@ -273,6 +289,9 @@ int main (int argc, char **argv)
 	if (mainproc)
 	{
 		mainproc_running = instance_new (mainproc, 0) ;
+#ifdef FENIX_LIBRETRO
+		fenix_start();
+#endif
 		instance_go_all () ;
 	}
 

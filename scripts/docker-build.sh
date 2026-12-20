@@ -4,13 +4,14 @@
 #   bash scripts/docker-build.sh
 #   bash scripts/docker-build.sh linux shared
 #   bash scripts/docker-build.sh windows
+#   bash scripts/docker-build.sh windows libretro
 #   bash scripts/docker-build.sh linux shell
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "${ROOT}"
 
-USAGE="usage: $0 wasm | linux|windows [static|shared|shell]"
+USAGE="usage: $0 wasm | linux|windows [static|shared|libretro|shell]"
 
 if ! command -v docker >/dev/null 2>&1; then
   echo "Docker is required (https://docs.docker.com/get-docker/)." >&2
@@ -37,6 +38,10 @@ case "${PLATFORM}" in
     exit 1
     ;;
 esac
+
+if [[ "${SECOND}" == libretro ]]; then
+  exec bash scripts/docker-libretro.sh "${PLATFORM}"
+fi
 
 IMAGE="fenix-${PLATFORM}"
 # Always amd64 so a Mac/ARM Docker host matches GitHub Actions (x86_64 Linux / MinGW).

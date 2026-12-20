@@ -54,6 +54,9 @@
 
 #include "console_utf8.h"
 #include "fxi.h"
+#ifdef FENIX_LIBRETRO
+#include "bridge.h"
+#endif
 #include "dcb.h"
 
 SDL_Surface * screen ;
@@ -101,7 +104,14 @@ int joy_x[8] = { 0, 0, 0, 0, 0, 0, 0, 0 } ;
 int joy_y[8] = { 0, 0, 0, 0, 0, 0, 0, 0 } ;
 int joy_b[8] = { 0, 0, 0, 0, 0, 0, 0, 0 } ;
 
-#if SDL_MAJOR_VERSION >= 2
+#ifdef FENIX_LIBRETRO
+static const Uint8 *fenix_keyboard(int *count)
+{
+	if (count) *count = SDL_NUM_SCANCODES;
+	return fenix_keys;
+}
+#define SDL_GetKeyState fenix_keyboard
+#elif SDL_MAJOR_VERSION >= 2
 #define SDL_GetKeyState SDL_GetKeyboardState
 #else
 static int sdl_equiv[SDLK_LAST+1] ;
@@ -655,8 +665,10 @@ static void do_events ()
 	{
 #if SDL_MAJOR_VERSION >= 2
 		int x, y ;
-		SDL_RenderLogicalToWindow(renderer, GLODWORD(MOUSEX), GLODWORD(MOUSEY), &x, &y) ;
-		SDL_WarpMouseInWindow(window, x, y) ;
+		if (renderer) {
+			SDL_RenderLogicalToWindow(renderer, GLODWORD(MOUSEX), GLODWORD(MOUSEY), &x, &y) ;
+			SDL_WarpMouseInWindow(window, x, y) ;
+		}
 #else
 		SDL_WarpMouse ((Uint16)GLODWORD(MOUSEX), (Uint16)GLODWORD(MOUSEY)) ;
 #endif
@@ -971,6 +983,10 @@ static void do_events ()
 
 void gr_set_fps(int fps, int jump)
 {
+#ifdef FENIX_LIBRETRO
+	fenix_fps = fps > 0 && fps <= 240 ? fps : 60;
+	fps = fenix_fps;
+#endif
 	frame_ms = fps ? 1000 / fps : 1 ;
 	max_jump = jump ;
 
@@ -1041,6 +1057,7 @@ void gr_wait_frame()
 	jump = 0 ;
 	frame_count ++ ;
 
+#ifndef FENIX_LIBRETRO
 	if (frame_ticks > next_frame_ticks)
 	{
 		if (frame_ticks > next_frame_ticks + frame_ms)
@@ -1071,6 +1088,7 @@ void gr_wait_frame()
 		current_jump = 0 ;
 	}
 
+#endif
 	string_coalesce() ;	/* Libera cadenas temporales */
 }
 
@@ -2034,6 +2052,9 @@ void gr_draw_frame ()
 
 	gr_unlock_screen() ;
 
+#ifdef FENIX_LIBRETRO
+	fenix_frame(screen);
+#endif
 	do_events() ;		/* Recoge teclas y demás     */
 }
 
@@ -2062,6 +2083,10 @@ static int open_video_mode(int width, int height)
 	Uint32 flags = full_screen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0 ;
 
 	gr_video_quit() ;
+#ifdef FENIX_LIBRETRO
+	screen = SDL_CreateRGBSurfaceWithFormat(0, width, height, depth, format);
+	return screen ? 0 : -1;
+#endif
 
 #ifdef TARGET_MAC
 	if (!full_screen)
@@ -2358,7 +2383,7 @@ void gr_unlock_screen()
 		SDL_UpdateRect (screen, 0, 0, 0, 0) ;
 #endif
 	}
-#if SDL_MAJOR_VERSION >= 2
+#if SDL_MAJOR_VERSION >= 2 && !defined(FENIX_LIBRETRO)
 	present_screen() ;
 #endif
 }

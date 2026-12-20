@@ -34,8 +34,11 @@
 
 #include <zlib.h>
 
-typedef struct
+typedef struct fenix_file
 {
+#ifdef FENIX_LIBRETRO
+    struct fenix_file *next;
+#endif
     int type ;
     FILE *  fp ;
     gzFile  gz ;
