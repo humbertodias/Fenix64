@@ -148,7 +148,7 @@ jobs:
           OUT: ${{ matrix.out }}
         run: |
           make -f Makefile.libretro -j4 JOBS=4 OUT="$OUT" ARCH="$ARCH"
-          lipo -verify_arch "$ARCH" "$OUT/fenix_libretro.dylib"
+          lipo "$OUT/fenix_libretro.dylib" -verify_arch "$ARCH"
 
       - name: Verify package contents
         run: |
