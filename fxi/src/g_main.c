@@ -938,8 +938,7 @@ static void do_events ()
 				break ;
 
 			case SDL_QUIT:
-				if (dcb.NID > 0)
-					do_exit (-1);
+				do_exit (0) ;
 				break ;
 		}
 	}
